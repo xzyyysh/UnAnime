@@ -53,10 +53,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import coil3.imageLoader
 import com.unanimetv.android.R
 import com.unanimetv.android.core.BuildInfo
 import com.unanimetv.android.core.designsystem.theme.ThemeController
+import com.unanimetv.android.core.cache.CacheStore
 import com.unanimetv.android.core.playback.CurrentStream
 import com.unanimetv.android.core.playback.StreamCacheSettings
 import com.unanimetv.android.core.playback.StreamCacheTtl
@@ -72,7 +72,6 @@ import com.unanimetv.dc.DiscordSessionException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 private const val GITHUB_URL = "https://github.com/xzyyysh/UnAnime"
 private const val SOURCE_URL = "https://ww4.animeonline.ninja"
@@ -81,7 +80,7 @@ private const val SOURCE_URL = "https://ww4.animeonline.ninja"
 fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val themeSettings by ThemeController.settings.collectAsState()
-    var cacheCleared by remember { mutableStateOf(false) }
+    var cacheOpen by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -104,16 +103,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             onAmoledChange = ThemeController::setAmoled
         )
         Spacer(modifier = Modifier.height(Spacing.lg))
-        CacheCard(
-            cleared = cacheCleared,
-            onClear = {
-                context.imageLoader.memoryCache?.clear()
-                context.imageLoader.diskCache?.clear()
-                cacheTargets(context).forEach { runCatching { it.deleteRecursively() } }
-                CurrentStream.clearCache(context)
-                cacheCleared = true
-            }
-        )
+        CacheCard(onOpen = { cacheOpen = true })
         Spacer(modifier = Modifier.height(Spacing.lg))
         DiscordCard()
         Spacer(modifier = Modifier.height(Spacing.lg))
@@ -121,6 +111,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(Spacing.lg))
         AboutCard()
         Spacer(modifier = Modifier.height(Spacing.md))
+        if (cacheOpen) CacheDetailsDialog(onDismiss = { cacheOpen = false })
         Text(
             text = "All rights reserved",
             style = MaterialTheme.typography.labelSmall,
@@ -591,38 +582,15 @@ private fun UpdateCard() {
     }
 }
 
-private fun cacheTargets(context: Context): List<File> {
-    val dataDir = context.applicationInfo.dataDir
-    val webView = File(dataDir, "app_webview")
-    return listOf(
-        File(context.cacheDir, "downloads"),
-        File(context.cacheDir, "update"),
-        File(context.cacheDir, "captures"),
-        File(context.cacheDir, "history.json"),
-        File(context.cacheDir, "playback_progress.json"),
-        File(webView, "Default/Code Cache"),
-        File(webView, "Default/GPUCache"),
-        File(webView, "GPUCache"),
-        File(webView, "Default/HTTP Cache")
-    )
-}
-
-private fun dirSize(file: File): Long =
-    if (file.exists()) file.walkTopDown().filter { it.isFile }.sumOf { it.length() } else 0L
-
 @Composable
 private fun CacheCard(
-    cleared: Boolean,
-    onClear: () -> Unit
+    onOpen: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val stamp by StreamCacheSettings.invalidated.collectAsState()
+    val stamp by CacheStore.version.collectAsState()
     val ttl by StreamCacheSettings.ttl.collectAsState()
-    val sizeBytes = remember(cleared, stamp) {
-        val dirs = cacheTargets(context).sumOf { dirSize(it) } + dirSize(File(context.cacheDir, "stream_cache"))
-        (context.imageLoader.diskCache?.size ?: 0L) + dirs
-    }
+    val sizeBytes = remember(stamp) { CacheStore.total(context) }
     val sizeText = remember(sizeBytes) {
         val mb = sizeBytes / (1024.0 * 1024.0)
         if (mb >= 1.0) String.format("%.1f MB", mb) else "${sizeBytes / 1024} KB"
@@ -662,7 +630,7 @@ private fun CacheCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = if (cleared) "Caché borrada" else "$sizeText en disco",
+                        text = "$sizeText en disco",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -672,10 +640,10 @@ private fun CacheCard(
                         containerColor = MaterialTheme.colorScheme.primaryContainer
                     ),
                     shape = RoundedCornerShape(50),
-                    modifier = Modifier.clickable(onClick = onClear)
+                    modifier = Modifier.clickable(onClick = onOpen)
                 ) {
                     Text(
-                        text = "Borrar",
+                        text = "Ver",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
@@ -688,7 +656,7 @@ private fun CacheCard(
             )
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Caducidad del caché",
+                    text = "Caducidad del caché video",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )

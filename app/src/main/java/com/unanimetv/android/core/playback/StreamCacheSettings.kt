@@ -23,9 +23,6 @@ object StreamCacheSettings {
     private val _ttl = MutableStateFlow(StreamCacheTtl.DAY)
     val ttl: StateFlow<StreamCacheTtl> = _ttl.asStateFlow()
 
-    private val _invalidated = MutableStateFlow(0L)
-    val invalidated: StateFlow<Long> = _invalidated.asStateFlow()
-
     fun init(context: Context) {
         if (prefs != null) return
         synchronized(this) {
@@ -43,9 +40,5 @@ object StreamCacheSettings {
         init(context)
         prefs?.edit()?.putString(KEY_TTL, value.name)?.apply()
         _ttl.value = value
-    }
-
-    fun notifyInvalidated() {
-        _invalidated.value = System.currentTimeMillis()
     }
 }

@@ -9,6 +9,7 @@ import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.notanime.es.util.UnAnimeLog
+import com.unanimetv.android.core.cache.CacheStore
 import okhttp3.OkHttpClient
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -66,7 +67,7 @@ object CurrentStream {
         synchronized(cacheLock) {
             removed = pruneLocked(instance, force)
         }
-        if (removed) StreamCacheSettings.notifyInvalidated()
+        if (removed) CacheStore.invalidate()
         return removed
     }
 
@@ -100,7 +101,7 @@ object CurrentStream {
                 SimpleCache.delete(File(context.cacheDir, "stream_cache"), StandaloneDatabaseProvider(context))
             }
         }
-        StreamCacheSettings.notifyInvalidated()
+        CacheStore.invalidate()
         UnAnimeLog.d("player", "stream cache cleared")
     }
 
