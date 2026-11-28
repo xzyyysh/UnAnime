@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -237,8 +238,8 @@ fun PlayerVideo(
                         }
                     },
                     modifier = Modifier
-                        .size(56.dp)
-                        .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                        .size(PlayerOverlayStyle.playSize)
+                        .background(PlayerOverlayStyle.circleBackgroundStrong, CircleShape)
                 ) {
                     Icon(
                         painter = when {
@@ -252,7 +253,7 @@ fun PlayerVideo(
                             else -> "Reproducir"
                         },
                         tint = Color.White,
-                        modifier = Modifier.size(36.dp)
+                        modifier = Modifier.size(PlayerOverlayStyle.playIconSize)
                     )
                 }
                 Spacer(modifier = Modifier.size(Spacing.md))
@@ -324,11 +325,11 @@ fun PlayerVideo(
             exit = fadeOut(tween(150)),
             modifier = Modifier
                 .align(Alignment.TopEnd)
-                .padding(end = edgePadding, top = edgePadding + 44.dp)
+                .padding(end = edgePadding, top = edgePadding + PlayerOverlayStyle.settingsMenuOffset)
         ) {
             Column(
                 modifier = Modifier
-                    .background(Color.Black.copy(alpha = 0.75f), RoundedCornerShape(8.dp))
+                    .background(PlayerOverlayStyle.menuBackground, PlayerOverlayStyle.menuShape)
                     .padding(vertical = Spacing.xs)
             ) {
                 SPEEDS.forEach { option ->
@@ -373,19 +374,24 @@ fun PlayerVideo(
             )
         }
         if (controlsVisible) {
-            IconButton(
-                onClick = { settingsOpen = !settingsOpen },
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(end = edgePadding, top = edgePadding)
-                    .size(40.dp)
-                    .background(Color.Black.copy(alpha = 0.35f), CircleShape)
+                    .size(PlayerOverlayStyle.settingsSize)
+                    .clip(CircleShape)
+                    .background(PlayerOverlayStyle.circleBackground)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { settingsOpen = !settingsOpen }
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_tabler_settings),
                     contentDescription = "Configuración",
                     tint = if (settingsOpen) MaterialTheme.colorScheme.primary else Color.White,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(PlayerOverlayStyle.settingsIconSize)
                 )
             }
         }
@@ -468,8 +474,8 @@ private fun SkipButton(
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(38.dp)
-                .background(Color.Black.copy(alpha = 0.45f), CircleShape)
+                .size(PlayerOverlayStyle.skipSize)
+                .background(PlayerOverlayStyle.circleBackgroundStrong, CircleShape)
         ) {
             Text(
                 text = (if (seconds > 0) "+" else "") + seconds.toString(),
