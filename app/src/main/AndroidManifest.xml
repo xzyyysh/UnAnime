@@ -36,6 +36,30 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="animeonline.ninja" />
+                <data android:scheme="https" android:host="ww4.animeonline.ninja" />
+                <data android:scheme="https" android:host="www.animeonline.ninja" />
+                <data android:scheme="http" android:host="animeonline.ninja" />
+                <data android:scheme="http" android:host="ww4.animeonline.ninja" />
+                <data android:scheme="http" android:host="www.animeonline.ninja" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <service

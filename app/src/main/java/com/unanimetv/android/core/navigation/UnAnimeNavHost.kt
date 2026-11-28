@@ -21,8 +21,8 @@ private const val CATALOG_ROUTE = "catalog?url={url}&title={title}"
 const val FAVORITES_ROUTE = "favorites"
 const val HISTORY_ROUTE = "history"
 
-private fun episodeRoute(url: String) = "episode?url=${Uri.encode(url)}"
-private fun titleRoute(url: String) = "title?url=${Uri.encode(url)}"
+fun episodeRoute(url: String) = "episode?url=${Uri.encode(url)}"
+fun titleRoute(url: String) = "title?url=${Uri.encode(url)}"
 fun catalogRoute(url: String, title: String) =
     "catalog?url=${Uri.encode(url)}&title=${Uri.encode(title)}"
 

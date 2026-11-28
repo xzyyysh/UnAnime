@@ -13,6 +13,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import com.unanimetv.android.core.designsystem.theme.ThemeController
 import com.unanimetv.android.core.designsystem.theme.UnAnimeTheme
+import com.unanimetv.android.core.links.ShareLinks
 import com.unanimetv.android.core.network.ApiClient
 import com.unanimetv.android.core.update.UpdateChecker
 import com.unanimetv.android.core.update.UpdateNotifier
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
         ApiClient.init(this)
         DiscordPresence.init(this)
         handleUpdateNotificationIntent(intent)
+        ShareLinks.handleIntent(intent)
         setContent {
             val themeSettings by ThemeController.settings.collectAsState()
             UnAnimeTheme(themeSettings) {
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleUpdateNotificationIntent(intent)
+        ShareLinks.handleIntent(intent)
     }
 
     private fun handleUpdateNotificationIntent(intent: Intent?) {

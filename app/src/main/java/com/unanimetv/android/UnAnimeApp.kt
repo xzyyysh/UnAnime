@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.unanimetv.android.core.designsystem.tokens.Spacing
+import com.unanimetv.android.core.links.ShareLinks
 import com.unanimetv.android.core.network.CloudflareGate
 import com.unanimetv.android.R
 import com.unanimetv.android.core.navigation.FAVORITES_ROUTE
@@ -79,8 +80,16 @@ fun UnAnimeApp() {
     val updateDownload by UpdateChecker.download.collectAsState()
     val openFromNotification by UpdateChecker.openFromNotification.collectAsState()
 
+    val pendingLink by ShareLinks.pending.collectAsState()
+
     LaunchedEffect(currentRoute) {
         DiscordPresence.setScreen(discordScreenLabel(currentRoute))
+    }
+
+    LaunchedEffect(pendingLink) {
+        val route = pendingLink ?: return@LaunchedEffect
+        navigateTo(navController, route)
+        ShareLinks.consume()
     }
 
     LaunchedEffect(openFromNotification) {
