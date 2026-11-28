@@ -44,6 +44,7 @@ fun CacheDetailsDialog(onDismiss: () -> Unit) {
     val version by CacheStore.version.collectAsState()
     val items = remember(version) { CacheStore.buckets(context) }
     val total = items.sumOf { it.size }
+    val visible = remember(items) { items.filter { it.size > 0L } }
     Dialog(onDismissRequest = onDismiss) {
         Card(
             colors = CardDefaults.cardColors(
@@ -53,21 +54,16 @@ fun CacheDetailsDialog(onDismiss: () -> Unit) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(Spacing.lg)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Caché",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "${formatSize(total)} en total",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    CloseChip(onDismiss)
-                }
+                Text(
+                    text = "Caché",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "${formatSize(total)} en total",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(modifier = Modifier.height(Spacing.md))
                 SegmentedBar(items = items, total = total)
                 Spacer(modifier = Modifier.height(Spacing.md))
@@ -77,7 +73,7 @@ fun CacheDetailsDialog(onDismiss: () -> Unit) {
                         .heightIn(max = 300.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    items.forEach { bucket ->
+                    visible.forEach { bucket ->
                         BucketRow(
                             bucket = bucket,
                             total = total,
@@ -103,7 +99,29 @@ fun CacheDetailsDialog(onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = Spacing.sm)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.sm)
+                    )
+                }
+                Spacer(modifier = Modifier.height(Spacing.sm))
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                    shape = RoundedCornerShape(50),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onDismiss)
+                ) {
+                    Text(
+                        text = "Cerrar",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = Spacing.sm)
                     )
                 }
             }
@@ -198,24 +216,6 @@ private fun BucketRow(
                     .background(bucket.color)
             )
         }
-    }
-}
-
-@Composable
-private fun CloseChip(onDismiss: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        shape = RoundedCornerShape(50),
-        modifier = Modifier.clickable(onClick = onDismiss)
-    ) {
-        Text(
-            text = "Cerrar",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
-        )
     }
 }
 
