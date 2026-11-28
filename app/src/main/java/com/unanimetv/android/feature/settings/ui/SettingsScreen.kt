@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -40,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,6 +65,8 @@ import com.unanimetv.android.core.designsystem.theme.label
 import com.unanimetv.android.core.designsystem.tokens.Spacing
 import com.unanimetv.android.ui.NotAnimeLogo
 import com.unanimetv.dc.DiscordPresence
+import com.unanimetv.dc.DiscordSessionException
+import kotlinx.coroutines.launch
 import java.io.File
 
 private const val GITHUB_URL = "https://github.com/xzyyysh/UnAnime"
@@ -126,7 +130,9 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
 @Composable
 private fun DiscordCard() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(DiscordPresence.isEnabled) }
+    var connecting by remember { mutableStateOf(false) }
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -169,9 +175,25 @@ private fun DiscordCard() {
                 }
                 Switch(
                     checked = enabled,
+                    enabled = !connecting,
                     onCheckedChange = { value ->
-                        DiscordPresence.setEnabled(context, value)
-                        enabled = value
+                        if (!value) {
+                            DiscordPresence.disable(context)
+                            enabled = false
+                        } else {
+                            connecting = true
+                            scope.launch {
+                                try {
+                                    DiscordPresence.enable(context)
+                                    enabled = true
+                                } catch (error: DiscordSessionException) {
+                                    enabled = false
+                                    Toast.makeText(context, error.message, Toast.LENGTH_LONG).show()
+                                } finally {
+                                    connecting = false
+                                }
+                            }
+                        }
                     }
                 )
             }

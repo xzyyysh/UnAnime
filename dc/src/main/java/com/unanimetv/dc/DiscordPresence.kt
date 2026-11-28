@@ -4,6 +4,11 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+class DiscordSessionException(message: String) : IllegalStateException(message)
 
 object DiscordPresence {
 
@@ -16,6 +21,8 @@ object DiscordPresence {
     const val KEY_POSTER = "dc_poster"
 
     private const val PREFS_NAME = "unanime_discord"
+    private const val SESSION_ATTEMPTS = 30
+    private const val SESSION_POLL_MS = 100L
     private const val KEY_ENABLED = "rpc_enabled"
 
     private enum class Mode { NONE, BROWSING, WATCHING }
@@ -40,19 +47,38 @@ object DiscordPresence {
         initialized = DiscordBridge.nativeInit(CLIENT_ID)
     }
 
-    fun setEnabled(context: Context, value: Boolean) {
+    suspend fun enable(context: Context) {
         ensurePrefs(context)
-        prefs?.edit()?.putBoolean(KEY_ENABLED, value)?.apply()
-        if (value) {
-            init(context)
-            if (initialized) {
-                context.findActivity()?.let { setEngineActivity(it) }
-                browsing()
-            }
-        } else {
-            shutdown()
+        if (!DiscordBridge.available) {
+            throw DiscordSessionException("Discord no está disponible en este dispositivo")
         }
+        val started = withContext(Dispatchers.IO) { DiscordBridge.nativeInit(CLIENT_ID) }
+        if (!started) throw DiscordSessionException("No se pudo conectar con Discord")
+        initialized = true
+        val ready = withContext(Dispatchers.IO) {
+            repeat(SESSION_ATTEMPTS) {
+                if (DiscordBridge.nativeIsAuthenticated()) return@withContext true
+                delay(SESSION_POLL_MS)
+            }
+            false
+        }
+        if (!ready) {
+            shutdown()
+            throw DiscordSessionException("No hay una sesión de Discord iniciada")
+        }
+        prefs?.edit()?.putBoolean(KEY_ENABLED, true)?.apply()
+        context.findActivity()?.let { setEngineActivity(it) }
+        browsing()
     }
+
+    fun disable(context: Context) {
+        ensurePrefs(context)
+        prefs?.edit()?.putBoolean(KEY_ENABLED, false)?.apply()
+        shutdown()
+    }
+
+    fun hasSession(): Boolean = initialized && DiscordBridge.available &&
+        DiscordBridge.nativeIsAuthenticated()
 
     fun setScreen(label: String?) {
         if (screenLabel == label) return

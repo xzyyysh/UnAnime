@@ -86,6 +86,14 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
     gClient->UpdateRichPresence(activity, [](discordpp::ClientResult result) {});
 }
 
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_unanimetv_dc_DiscordBridge_nativeIsAuthenticated(JNIEnv*, jobject) {
+    std::lock_guard<std::mutex> lock(gMutex);
+    if (!gClient) return JNI_FALSE;
+    if (gClient->GetStatus() != discordpp::Client::Status::Ready) return JNI_FALSE;
+    return gClient->GetCurrentUserV2().has_value() ? JNI_TRUE : JNI_FALSE;
+}
+
 extern "C" JNIEXPORT void JNICALL
 Java_com_unanimetv_dc_DiscordBridge_nativeClearPresence(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gMutex);

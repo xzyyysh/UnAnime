@@ -23,4 +23,6 @@ internal object DiscordBridge {
     external fun nativeClearPresence()
 
     external fun nativeShutdown()
+
+    external fun nativeIsAuthenticated(): Boolean
 }
