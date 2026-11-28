@@ -74,6 +74,8 @@ object CacheStore {
         )
     }
 
+    fun total(context: Context): Long = buckets(context).sumOf { it.size }
+
     fun clearAll(context: Context) {
         buckets(context).forEach { bucket -> runCatching { bucket.clear() } }
         invalidate()
