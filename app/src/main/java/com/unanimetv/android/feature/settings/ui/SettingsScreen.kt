@@ -41,6 +41,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +58,8 @@ import com.unanimetv.android.R
 import com.unanimetv.android.core.BuildInfo
 import com.unanimetv.android.core.designsystem.theme.ThemeController
 import com.unanimetv.android.core.playback.CurrentStream
+import com.unanimetv.android.core.playback.StreamCacheSettings
+import com.unanimetv.android.core.playback.StreamCacheTtl
 import com.unanimetv.android.core.update.UpdateChecker
 import com.unanimetv.android.core.update.UpdateNotifier
 import com.unanimetv.android.core.designsystem.theme.ThemeMode
@@ -66,7 +69,9 @@ import com.unanimetv.android.core.designsystem.tokens.Spacing
 import com.unanimetv.android.ui.NotAnimeLogo
 import com.unanimetv.dc.DiscordPresence
 import com.unanimetv.dc.DiscordSessionException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 private const val GITHUB_URL = "https://github.com/xzyyysh/UnAnime"
@@ -611,7 +616,10 @@ private fun CacheCard(
     onClear: () -> Unit
 ) {
     val context = LocalContext.current
-    val sizeBytes = remember(cleared) {
+    val scope = rememberCoroutineScope()
+    val stamp by StreamCacheSettings.invalidated.collectAsState()
+    val ttl by StreamCacheSettings.ttl.collectAsState()
+    val sizeBytes = remember(cleared, stamp) {
         val dirs = cacheTargets(context).sumOf { dirSize(it) } + dirSize(File(context.cacheDir, "stream_cache"))
         (context.imageLoader.diskCache?.size ?: 0L) + dirs
     }
@@ -658,6 +666,11 @@ private fun CacheCard(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Text(
+                        text = "Los videos se guardan ${ttl.label}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
                 Card(
                     colors = CardDefaults.cardColors(
@@ -672,6 +685,41 @@ private fun CacheCard(
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = Spacing.lg, vertical = Spacing.sm)
                     )
+                }
+            }
+            Spacer(modifier = Modifier.height(Spacing.md))
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                StreamCacheTtl.entries.forEach { option ->
+                    val selected = option == ttl
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selected) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            }
+                        ),
+                        shape = RoundedCornerShape(50),
+                        modifier = Modifier.clickable {
+                            StreamCacheSettings.setTtl(context, option)
+                            scope.launch {
+                                withContext(Dispatchers.IO) {
+                                    CurrentStream.pruneExpired(context)
+                                }
+                            }
+                        }
+                    ) {
+                        Text(
+                            text = option.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs)
+                        )
+                    }
                 }
             }
         }

@@ -36,6 +36,10 @@ object CurrentStream {
 
     private var cache: SimpleCache? = null
 
+    private const val PRUNE_INTERVAL_MS = 60L * 60L * 1000L
+
+    @Volatile private var lastPruneMs = 0L
+
     private fun streamCache(context: Context): SimpleCache {
         synchronized(cacheLock) {
             cache?.let { return it }
@@ -47,12 +51,44 @@ object CurrentStream {
             )
             UnAnimeLog.d("player", "stream cache ready dir=${dir.path} max=2GB")
             cache = instance
+            pruneLocked(instance, false)
             return instance
         }
     }
 
     private val cacheKeyFactory = CacheKeyFactory { dataSpec ->
         dataSpec.uri.buildUpon().clearQuery().build().toString()
+    }
+
+    fun pruneExpired(context: Context, force: Boolean = true): Boolean {
+        val instance = streamCache(context)
+        var removed = false
+        synchronized(cacheLock) {
+            removed = pruneLocked(instance, force)
+        }
+        if (removed) StreamCacheSettings.notifyInvalidated()
+        return removed
+    }
+
+    private fun pruneLocked(instance: SimpleCache, force: Boolean): Boolean {
+        val now = System.currentTimeMillis()
+        if (!force && now - lastPruneMs < PRUNE_INTERVAL_MS) return false
+        lastPruneMs = now
+        val ttlHours = StreamCacheSettings.ttl.value.hours
+        if (ttlHours <= 0) return false
+        val cutoff = now - ttlHours * 60L * 60L * 1000L
+        var removed = false
+        instance.keys.toList().forEach { key ->
+            val lastTouch = runCatching {
+                instance.getCachedSpans(key).maxOfOrNull { it.lastTouchTimestamp } ?: 0L
+            }.getOrDefault(0L)
+            if (lastTouch in 1 until cutoff) {
+                runCatching { instance.removeResource(key) }
+                removed = true
+            }
+        }
+        if (removed) UnAnimeLog.d("player", "stream cache expired entries removed")
+        return removed
     }
 
     fun clearCache(context: Context) {
@@ -64,6 +100,7 @@ object CurrentStream {
                 SimpleCache.delete(File(context.cacheDir, "stream_cache"), StandaloneDatabaseProvider(context))
             }
         }
+        StreamCacheSettings.notifyInvalidated()
         UnAnimeLog.d("player", "stream cache cleared")
     }
 

@@ -14,6 +14,7 @@ import com.notanime.es.NotAnimeConfig
 import com.unanimetv.android.core.BuildInfo
 import com.unanimetv.android.core.designsystem.theme.ThemeController
 import com.unanimetv.android.core.network.ApiClient
+import com.unanimetv.android.core.playback.StreamCacheSettings
 import com.unanimetv.android.core.update.UpdateChecker
 import com.unanimetv.android.core.update.UpdateNotifier
 import java.io.File
@@ -29,6 +30,7 @@ class UnAnimeApplication : Application(), SingletonImageLoader.Factory {
         BuildInfo.init(this)
         com.unanimetv.android.core.playback.PlaybackStore.init(this)
         com.unanimetv.android.core.history.HistoryStore.init(this)
+        StreamCacheSettings.init(this)
         ThemeController.init(this)
         File(cacheDir, "update").deleteRecursively()
         UpdateChecker.start(this)
