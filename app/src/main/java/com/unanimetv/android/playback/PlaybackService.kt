@@ -3,6 +3,7 @@ package com.unanimetv.android.playback
 import android.content.Intent
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -13,6 +14,7 @@ import androidx.media3.session.MediaSessionService
 import com.notanime.es.util.UnAnimeLog
 import com.unanimetv.android.R
 import com.unanimetv.android.core.playback.CurrentStream
+import com.unanimetv.dc.DiscordPresence
 
 class PlaybackService : MediaSessionService() {
 
@@ -56,6 +58,19 @@ class PlaybackService : MediaSessionService() {
                 }
             })
             .build()
+        player.addListener(object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                syncPresence()
+            }
+
+            override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) {
+                syncPresence()
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                syncPresence()
+            }
+        })
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? =
@@ -67,11 +82,50 @@ class PlaybackService : MediaSessionService() {
             player.stop()
             player.clearMediaItems()
         }
+        DiscordPresence.clear()
         stopSelf()
+    }
+
+    private fun syncPresence() {
+        val session = mediaSession ?: return
+        val player = session.player
+        val meta = player.currentMediaItem?.mediaMetadata
+        val title = meta?.title?.toString()
+        if (meta == null || title.isNullOrBlank()) {
+            DiscordPresence.clear()
+            return
+        }
+        val extras = meta.extras
+        val details = extras?.getString(DiscordPresence.KEY_TITLE)
+            ?.takeIf { it.isNotBlank() } ?: title
+        val state = if (player.isPlaying) {
+            extras?.getString(DiscordPresence.KEY_STATE)?.takeIf { it.isNotBlank() }
+        } else {
+            "Pausado"
+        }
+        val duration = player.duration
+        val startMs = if (player.isPlaying) {
+            System.currentTimeMillis() - player.currentPosition.coerceAtLeast(0L)
+        } else {
+            0L
+        }
+        val endMs = if (player.isPlaying && duration > 0) startMs + duration else 0L
+        val artwork = extras?.getString(DiscordPresence.KEY_POSTER)
+            ?.takeIf { it.isNotBlank() } ?: meta.artworkUri?.toString()
+        DiscordPresence.watching(
+            name = DiscordPresence.APP_NAME,
+            details = details,
+            state = state,
+            largeImage = artwork,
+            largeText = details,
+            startMs = startMs,
+            endMs = endMs
+        )
     }
 
     override fun onDestroy() {
         UnAnimeLog.d("service", "destroyed")
+        DiscordPresence.clear()
         mediaSession?.run {
             player.release()
             release()

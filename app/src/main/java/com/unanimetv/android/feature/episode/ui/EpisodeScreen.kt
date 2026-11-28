@@ -1,5 +1,6 @@
 package com.unanimetv.android.feature.episode.ui
 
+import android.os.Bundle
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -79,6 +80,7 @@ import com.unanimetv.android.core.playback.ui.rememberMediaController
 import com.unanimetv.android.core.playback.ui.WebViewStreamDialog
 import com.unanimetv.android.core.playback.PlaybackStore
 import com.unanimetv.android.ui.LinkMenu
+import com.unanimetv.dc.DiscordPresence
 
 private val ShellClearance = 120.dp
 
@@ -182,11 +184,21 @@ private fun EpisodeContent(
         CurrentStream.currentUrl = qualityUrl
         val builder = MediaItem.Builder().setUri(qualityUrl)
         if (qualityUrl.contains(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        val presenceState = if (uiState.seasonNumber != null && uiState.episodeNumber != null) {
+            "Temporada ${uiState.seasonNumber}, Episodio ${uiState.episodeNumber}"
+        } else {
+            null
+        }
         builder.setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(uiState.title ?: "Episodio")
                 .setArtist("UnAnime")
                 .setArtworkUri(uiState.image?.let(android.net.Uri::parse))
+                .setExtras(Bundle().apply {
+                    putString(DiscordPresence.KEY_TITLE, uiState.animeTitle ?: uiState.title)
+                    putString(DiscordPresence.KEY_STATE, presenceState)
+                    putString(DiscordPresence.KEY_POSTER, uiState.posterUrl ?: uiState.image)
+                })
                 .build()
         )
         UnAnimeLog.d("player", "prepare url=$qualityUrl resume=${position > 0}")

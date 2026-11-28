@@ -62,6 +62,7 @@ import com.unanimetv.android.core.designsystem.theme.ThemeStyle
 import com.unanimetv.android.core.designsystem.theme.label
 import com.unanimetv.android.core.designsystem.tokens.Spacing
 import com.unanimetv.android.ui.NotAnimeLogo
+import com.unanimetv.dc.DiscordPresence
 import java.io.File
 
 private const val GITHUB_URL = "https://github.com/xzyyysh/UnAnime"
@@ -105,6 +106,8 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             }
         )
         Spacer(modifier = Modifier.height(Spacing.lg))
+        DiscordCard()
+        Spacer(modifier = Modifier.height(Spacing.lg))
         UpdateCard()
         Spacer(modifier = Modifier.height(Spacing.lg))
         AboutCard()
@@ -117,6 +120,62 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
         Spacer(modifier = Modifier.height(120.dp))
+    }
+}
+
+@Composable
+private fun DiscordCard() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(DiscordPresence.isEnabled) }
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
+        ),
+        shape = MaterialTheme.shapes.large,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(Spacing.lg)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.md)
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_tabler_device_tv),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "Discord Rich Presence",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.height(Spacing.md))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Mostrar actividad en Discord",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "Requiere la app de Discord instalada y con sesión iniciada",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { value ->
+                        DiscordPresence.setEnabled(context, value)
+                        enabled = value
+                    }
+                )
+            }
+        }
     }
 }
 

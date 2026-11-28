@@ -1,6 +1,7 @@
 package com.unanimetv.android.feature.title.ui
 
 import android.net.Uri
+import android.os.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.session.MediaController
 import com.notanime.es.extractor.StreamInfo
 import com.notanime.es.scraper.SourceServer
+import com.notanime.es.scraper.TitleScraper
 import com.notanime.es.util.UnAnimeLog
 import com.unanimetv.android.core.playback.CurrentStream
 import com.unanimetv.android.core.playback.PlaybackStore
@@ -25,6 +27,7 @@ import com.unanimetv.android.core.playback.ui.PlayerSurface
 import com.unanimetv.android.core.playback.ui.rememberMediaController
 import com.unanimetv.android.feature.episode.ui.EpisodeUiState
 import com.unanimetv.android.feature.episode.ui.EpisodeViewModel
+import com.unanimetv.dc.DiscordPresence
 
 class MoviePlayback(
     val url: String,
@@ -97,6 +100,11 @@ fun rememberMoviePlayback(
                 .setTitle(title ?: "Película")
                 .setArtist("UnAnime")
                 .setArtworkUri(posterUrl?.let(Uri::parse))
+                .setExtras(Bundle().apply {
+                    putString(DiscordPresence.KEY_TITLE, title)
+                    putString(DiscordPresence.KEY_STATE, "Película")
+                    putString(DiscordPresence.KEY_POSTER, posterUrl?.let(TitleScraper::tmdbImageUrl))
+                })
                 .build()
         )
         UnAnimeLog.d("player", "prepare movie url=$qualityUrl resume=${position > 0}")

@@ -38,7 +38,11 @@ data class EpisodeData(
     val embedUrl: String?,
     val embedServers: List<EmbedServer>,
     val image: String? = null,
+    val poster: String? = null,
     val title: String? = null,
+    val animeTitle: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null,
     val gallery: List<EpisodeScreenshot> = emptyList()
 )
 
@@ -46,6 +50,7 @@ object EpisodeScraper {
 
     private val playerUrlRegex = Regex("go_to_player\\('([^']+)'\\)")
     private val odClassRegex = Regex("\\s+")
+    private val episodeHeaderRegex = Regex("(\\d+)\\s*x\\s*(\\d+)")
 
     fun parseEpisodePage(doc: Document): Triple<Int, String, Pair<List<ServerOption>, EpisodeNav>> {
         val first = doc.selectFirst("li.dooplay_player_option")
@@ -127,6 +132,19 @@ object EpisodeScraper {
         val (servers, nav) = serversAndNav
         val seasonEpisodes = TitleScraper.parseSeasonBoxes(doc)
         val image = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()?.takeIf { it.isNotEmpty() }
+        val posterImg = doc.selectFirst(".sheader .poster img")
+        val poster = if (posterImg != null) {
+            val src = if (posterImg.hasAttr("data-src")) posterImg.attr("data-src") else posterImg.attr("src")
+            src.trim().takeIf { it.startsWith("http") }
+        } else {
+            null
+        }
+        val animeTitle = doc.selectFirst(".pag_episodes a[href*=/online/]")
+            ?.attr("title")?.trim()?.takeIf { it.isNotEmpty() }
+        val headerNumbers = doc.selectFirst("h1.epih1")?.text()
+            ?.let { episodeHeaderRegex.find(it)?.groupValues }
+        val season = headerNumbers?.get(1)?.toIntOrNull()
+        val episode = headerNumbers?.get(2)?.toIntOrNull()
         val title = doc.selectFirst("meta[property=og:title]")?.attr("content")
             ?.let(::cleanOgTitle)?.takeIf { it.isNotEmpty() }
         UnAnimeLog.d("episode", "postId=$postId type=$type servers=${servers.size}")
@@ -153,6 +171,9 @@ object EpisodeScraper {
         } else {
             emptyList()
         }
-        return EpisodeData(postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers, image, title, parseGallery(doc))
+        return EpisodeData(
+            postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers,
+            image, poster, title, animeTitle, season, episode, parseGallery(doc)
+        )
     }
 }

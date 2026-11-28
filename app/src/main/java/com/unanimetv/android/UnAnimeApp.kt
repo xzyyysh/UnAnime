@@ -45,6 +45,7 @@ import com.unanimetv.android.core.navigation.HISTORY_ROUTE
 import com.unanimetv.android.core.navigation.TopLevelDestination
 import com.unanimetv.android.core.navigation.UnAnimeNavHost
 import com.unanimetv.android.core.navigation.catalogRoute
+import com.unanimetv.dc.DiscordPresence
 import com.unanimetv.android.core.update.UpdateChecker
 import com.unanimetv.android.ui.AppDrawerScaffold
 import kotlinx.coroutines.delay
@@ -77,6 +78,10 @@ fun UnAnimeApp() {
     val pendingUpdate by UpdateChecker.update.collectAsState()
     val updateDownload by UpdateChecker.download.collectAsState()
     val openFromNotification by UpdateChecker.openFromNotification.collectAsState()
+
+    LaunchedEffect(currentRoute) {
+        DiscordPresence.setScreen(discordScreenLabel(currentRoute))
+    }
 
     LaunchedEffect(openFromNotification) {
         if (!openFromNotification) return@LaunchedEffect
@@ -133,6 +138,18 @@ fun UnAnimeApp() {
             onDownload = { UpdateChecker.download(context) }
         )
     }
+}
+
+private fun discordScreenLabel(route: String?): String? = when {
+    route == null -> null
+    route.startsWith("episode?") -> "Revisando un episodio"
+    route.startsWith("title?") -> "Revisando un anime"
+    route.startsWith("catalog?") -> "Revisando un catálogo"
+    route == FAVORITES_ROUTE -> "Revisando favoritos"
+    route == HISTORY_ROUTE -> "Revisando mi historial"
+    route == TopLevelDestination.SETTINGS.route -> "En los ajustes"
+    route == TopLevelDestination.HOME.route -> "Explorando el inicio"
+    else -> null
 }
 
 private fun navigateTo(navController: androidx.navigation.NavHostController, route: String) {

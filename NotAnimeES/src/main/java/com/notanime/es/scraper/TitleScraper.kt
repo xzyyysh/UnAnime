@@ -78,6 +78,15 @@ object TitleScraper {
         return absolute(src)
     }
 
+    private val tmdbUploadRegex = Regex(
+        "^https://ww4\\.animeonline\\.ninja/wp-content/uploads/[^?]*?/([A-Za-z0-9]{16,40})(-\\d+x\\d+)?\\.(?:jpg|jpeg|png|webp)$"
+    )
+
+    fun tmdbImageUrl(url: String): String {
+        val match = tmdbUploadRegex.find(url) ?: return url
+        return "https://image.tmdb.org/t/p/w500/${match.groupValues[1]}.jpg"
+    }
+
     private fun customFields(doc: Document): Map<String, String> {
         val fields = mutableMapOf<String, String>()
         for (el in doc.select(".custom_fields")) {

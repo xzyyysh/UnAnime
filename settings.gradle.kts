@@ -25,3 +25,4 @@ dependencyResolutionManagement {
 rootProject.name = "UnAnime"
 include(":app")
 include(":NotAnimeES")
+include(":dc")

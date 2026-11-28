@@ -6,6 +6,7 @@ import com.notanime.es.NotAnimeConfig
 import com.notanime.es.scraper.EmbedServer
 import com.notanime.es.scraper.SeasonEpisodes
 import com.notanime.es.scraper.SourceServer
+import com.notanime.es.scraper.TitleScraper
 import com.notanime.es.extractor.WebViewRequiredException
 import com.unanimetv.android.core.playback.ui.LanguageGroup
 import com.unanimetv.android.core.network.ApiClient
@@ -17,6 +18,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 class EpisodeViewModel(
     initialUrl: String
@@ -167,13 +172,13 @@ class EpisodeViewModel(
                     isLoading = false,
                     url = currentUrl,
                     title = entryTitle ?: episode.title,
-                    animeTitle = if (entryTitle != null) {
-                        episode.title?.substringBefore(" - ")?.takeIf { it.isNotBlank() }
-                    } else {
-                        null
-                    },
+                    animeTitle = episode.animeTitle
+                        ?: episode.title?.substringBefore(" - ")?.takeIf { it.isNotBlank() },
                     titleUrl = episode.nav.titleUrl?.absoluteUrl(),
                     image = episode.image ?: entry?.image?.takeIf { it.isNotEmpty() },
+                    posterUrl = posterCache[episode.nav.titleUrl.orEmpty()],
+                    seasonNumber = episode.season,
+                    episodeNumber = episode.episode,
                     prevUrl = episode.nav.prev?.absoluteUrl(),
                     nextUrl = episode.nav.next?.absoluteUrl(),
                     languages = groups.map { LanguageGroup(it.lang, it.servers) },
@@ -181,12 +186,51 @@ class EpisodeViewModel(
                     seasons = episode.seasonEpisodes,
                     gallery = episode.gallery
                 )
+                loadPoster(episode.nav.titleUrl?.absoluteUrl(), episode.image ?: entry?.image)
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(isLoading = false, error = e.message ?: "Error inesperado")
                 }
             }
         }
+    }
+
+    private fun loadPoster(titleUrl: String?, thumbnail: String?) {
+        if (titleUrl == null) return
+        posterCache[titleUrl]?.let { cached ->
+            _uiState.update { it.copy(posterUrl = cached) }
+            return
+        }
+        viewModelScope.launch {
+            val stored = HistoryStore.episode(titleUrl)
+                ?.takeIf { it.type == "title" && it.image.isNotEmpty() }?.image
+                ?: runCatching { ApiClient.title(titleUrl).poster.takeIf { it.isNotEmpty() } }
+                    .getOrNull()
+            val resolved = stored?.let { poster ->
+                val tmdb = TitleScraper.tmdbImageUrl(poster)
+                if (tmdb != poster && tmdbReachable(tmdb)) tmdb else thumbnail
+            }
+            if (resolved != null) {
+                posterCache[titleUrl] = resolved
+                _uiState.update { it.copy(posterUrl = resolved) }
+            }
+        }
+    }
+
+    private suspend fun tmdbReachable(url: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.requestMethod = "HEAD"
+            connection.connectTimeout = 5_000
+            connection.readTimeout = 5_000
+            val ok = connection.responseCode in 200..299
+            connection.disconnect()
+            ok
+        }.getOrDefault(false)
+    }
+
+    companion object {
+        private val posterCache = mutableMapOf<String, String>()
     }
 
     private fun String.absoluteUrl(): String =

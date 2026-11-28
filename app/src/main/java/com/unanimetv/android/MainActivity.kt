@@ -18,6 +18,7 @@ import com.unanimetv.android.core.update.UpdateChecker
 import com.unanimetv.android.core.update.UpdateNotifier
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.unanimetv.dc.DiscordPresence
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -28,6 +29,7 @@ class MainActivity : ComponentActivity() {
             window.isStatusBarContrastEnforced = false
         }
         ApiClient.init(this)
+        DiscordPresence.init(this)
         handleUpdateNotificationIntent(intent)
         setContent {
             val themeSettings by ThemeController.settings.collectAsState()
@@ -46,6 +48,16 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        DiscordPresence.onActivityResumed(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        DiscordPresence.onActivityPaused()
     }
 
     override fun onNewIntent(intent: Intent) {
