@@ -138,7 +138,7 @@ fun UnAnimeTheme(
         when {
             settings.materialYou && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
                 if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            darkTheme && settings.amoled -> DarkColorScheme.amoled()
+            darkTheme && settings.amoled -> styleScheme(settings.style, true).amoled()
             else -> styleScheme(settings.style, darkTheme)
         }
     }
