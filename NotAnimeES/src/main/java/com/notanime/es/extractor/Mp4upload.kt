@@ -6,7 +6,7 @@ import java.io.IOException
 
 object Mp4upload {
 
-    private const val REFERER = "https://ww4.animeonline.ninja/"
+    private const val REFERER = "https://veranime.ninja/"
 
     private val srcRegex = Regex("src:\\s*\"([^\"]+\\.mp4)\"")
     private val fallbackRegex = Regex("https?:[^\"'\\s]+\\.mp4")

@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  Reversed from: <a href="https://ww4.animeonline.ninja">https://ww4.animeonline.ninja</a>
+  Reversed from: <a href="https://veranime.ninja">https://veranime.ninja</a>
 </p>
 
 ## Como usarlo en Android Studio

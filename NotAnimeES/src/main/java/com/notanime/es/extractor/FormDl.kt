@@ -7,7 +7,7 @@ import java.net.URLEncoder
 
 object FormDl {
 
-    private const val REFERER = "https://ww4.animeonline.ninja/"
+    private const val REFERER = "https://veranime.ninja/"
 
     data class DlFlowResult(
         val html: String,

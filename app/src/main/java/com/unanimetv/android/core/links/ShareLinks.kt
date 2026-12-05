@@ -10,14 +10,14 @@ import kotlinx.coroutines.flow.asStateFlow
 
 object ShareLinks {
 
-    private const val SITE_HOST = "animeonline.ninja"
+    private const val SITE_HOST = "veranime.ninja"
 
     private val urlRegex = Regex("""https?://[^\s"'<>]+""", RegexOption.IGNORE_CASE)
 
     private val reservedPaths = setOf(
-        "inicio", "online", "episodio", "episodios", "genero", "generos",
-        "peliculas", "series", "anime", "buscar", "estrenos", "contacto",
-        "dmca", "politicas", "perfil"
+        "inicio", "ver", "anime", "episodio", "episodios", "genero", "generos",
+        "pelicula", "peliculas", "temporada", "series", "buscar", "estrenos", "contacto",
+        "blog", "peticiones", "perfil", "dmca", "politicas"
     )
 
     private val _pending = MutableStateFlow<String?>(null)
@@ -54,8 +54,8 @@ object ShareLinks {
         if (segments.isEmpty()) return null
         val clean = uri.buildUpon().clearQuery().fragment(null).build().toString()
         return when {
-            segments[0].equals("episodio", true) && segments.size >= 2 -> episodeRoute(clean)
-            segments[0].equals("online", true) && segments.size >= 2 -> titleRoute(clean)
+            segments[0].equals("ver", true) && segments.size >= 2 -> episodeRoute(clean)
+            segments[0].equals("anime", true) && segments.size >= 2 -> titleRoute(clean)
             segments[0].lowercase() in reservedPaths -> null
             else -> titleRoute(clean)
         }

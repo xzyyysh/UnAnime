@@ -3,6 +3,7 @@ package com.notanime.es.scraper
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import com.notanime.es.NotAnimeConfig
 import com.notanime.es.util.UnAnimeLog
 
 data class GenreRef(
@@ -69,7 +70,7 @@ object TitleScraper {
 
     private fun absolute(url: String): String {
         if (url.isEmpty() || url.startsWith("data:")) return ""
-        return if (url.startsWith("http")) url else "https://ww4.animeonline.ninja$url"
+        return if (url.startsWith("http")) url else "${NotAnimeConfig.ORIGIN}$url"
     }
 
     private fun img(el: Element): String {
@@ -79,7 +80,7 @@ object TitleScraper {
     }
 
     private val tmdbUploadRegex = Regex(
-        "^https://ww4\\.animeonline\\.ninja/wp-content/uploads/[^?]*?/([A-Za-z0-9]{16,40})(-\\d+x\\d+)?\\.(?:jpg|jpeg|png|webp)$"
+        "^${Regex.escape(NotAnimeConfig.ORIGIN)}/wp-content/uploads/[^?]*?/([A-Za-z0-9]{16,40})(-\\d+x\\d+)?\\.(?:jpg|jpeg|png|webp)$"
     )
 
     fun tmdbImageUrl(url: String): String {

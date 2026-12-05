@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <domain-config>
-        <domain includeSubdomains="true">animeonline.ninja</domain>
+        <domain includeSubdomains="true">veranime.ninja</domain>
         <trust-anchors>
             <certificates src="system" />
             <certificates src="@raw/cloudflare_origin_ca" />

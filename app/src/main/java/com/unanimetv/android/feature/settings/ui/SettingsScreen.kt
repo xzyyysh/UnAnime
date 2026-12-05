@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val GITHUB_URL = "https://github.com/xzyyysh/UnAnime"
-private const val SOURCE_URL = "https://ww4.animeonline.ninja"
+private const val SOURCE_URL = "https://veranime.ninja"
 
 @Composable
 fun SettingsScreen(modifier: Modifier = Modifier) {
@@ -276,7 +276,7 @@ private fun AboutCard() {
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(Spacing.xs))
-                    Text(text = "AnimeOnline", style = MaterialTheme.typography.labelMedium)
+                    Text(text = "VerAnime.ninja", style = MaterialTheme.typography.labelMedium)
                 }
             }
             Spacer(modifier = Modifier.height(Spacing.sm))

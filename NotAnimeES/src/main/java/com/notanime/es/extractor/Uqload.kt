@@ -8,7 +8,7 @@ import com.notanime.es.util.UnAnimeLog
 
 object Uqload {
 
-    private const val REFERER = "https://ww4.animeonline.ninja/"
+    private const val REFERER = "https://veranime.ninja/"
     private const val DL_URL = "https://uqload.vc/dl"
 
     private val packedRegex = Regex(
