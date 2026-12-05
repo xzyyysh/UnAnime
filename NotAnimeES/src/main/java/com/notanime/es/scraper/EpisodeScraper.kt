@@ -125,7 +125,9 @@ object EpisodeScraper {
         if (postId == 0) throw IllegalStateException("postId not found for $episodeUrl")
         val (servers, nav) = serversAndNav
         val seasonEpisodes = TitleScraper.parseSeasonBoxes(doc)
-        val image = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()?.takeIf { it.isNotEmpty() }
+        val gallery = parseGallery(doc)
+        val ogImage = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()?.takeIf { it.isNotEmpty() }
+        val image = ogImage ?: gallery.firstOrNull()?.full
         val posterImg = doc.selectFirst(".sheader .poster img")
         val poster = if (posterImg != null) {
             val src = if (posterImg.hasAttr("data-src")) posterImg.attr("data-src") else posterImg.attr("src")
@@ -148,7 +150,7 @@ object EpisodeScraper {
         val embedServers = embeds.servers
         return EpisodeData(
             postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers,
-            image, poster, title, animeTitle, season, episode, parseGallery(doc)
+            image, poster, title, animeTitle, season, episode, gallery
         )
     }
 
