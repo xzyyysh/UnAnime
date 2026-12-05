@@ -113,6 +113,8 @@ fun PlayerVideo(
                     PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED -> "Formato no soportado"
                     else -> "Error de reproducción"
                 }
+                controlsVisible = false
+                settingsOpen = false
                 UnAnimeLog.e("player", "ui playback error ${error.errorCodeName}", error)
             }
 
@@ -159,6 +161,8 @@ fun PlayerVideo(
         0f
     }
 
+    val showControls = controlsVisible && playbackError == null
+
     Box(modifier = modifier) {
         AndroidView(
             factory = { ctx ->
@@ -177,6 +181,7 @@ fun PlayerVideo(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
+                    if (playbackError != null) return@clickable
                     controlsVisible = !controlsVisible
                     if (!controlsVisible) settingsOpen = false
                 }
@@ -216,7 +221,7 @@ fun PlayerVideo(
             }
         }
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = showControls,
             enter = fadeIn(tween(200)),
             exit = fadeOut(tween(200)),
             modifier = Modifier.align(Alignment.Center)
@@ -267,7 +272,7 @@ fun PlayerVideo(
             }
         }
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = showControls,
             enter = fadeIn(tween(200)) + slideInVertically(tween(250)) { it / 4 },
             exit = fadeOut(tween(200)) + slideOutVertically(tween(250)) { it / 4 },
             modifier = Modifier
@@ -356,7 +361,7 @@ fun PlayerVideo(
                 }
             }
         }
-        if (fullscreen && controlsVisible && !title.isNullOrBlank()) {
+        if (fullscreen && showControls && !title.isNullOrBlank()) {
             Text(
                 text = title.orEmpty(),
                 style = if (wide) {
@@ -373,7 +378,7 @@ fun PlayerVideo(
                     .padding(horizontal = Spacing.lg, vertical = Spacing.sm)
             )
         }
-        if (controlsVisible) {
+        if (showControls) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
