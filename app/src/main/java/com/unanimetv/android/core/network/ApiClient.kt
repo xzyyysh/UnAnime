@@ -14,7 +14,7 @@ import java.io.File
 
 object ApiClient {
 
-    private const val CLEARANCE_URL = "${NotAnimeConfig.ORIGIN}/inicio/"
+    private const val CLEARANCE_URL = "${NotAnimeConfig.ORIGIN}/"
 
     @Volatile private var appContext: Context? = null
 

@@ -22,7 +22,8 @@ data class EpisodeItem(
     val anime: String,
     val episode: Int?,
     val image: String,
-    val quality: String?
+    val quality: String?,
+    val seasonLabel: String? = null
 )
 
 data class SectionMeta(
@@ -33,7 +34,7 @@ data class SectionMeta(
 data class HomeData(
     val banner: List<TitleItem>,
     val latestEpisodes: List<EpisodeItem>,
-    val onAir: List<TitleItem>,
+    val featured: List<TitleItem>,
     val latestAnimes: List<TitleItem>,
     val latestMovies: List<TitleItem>,
     val seasons: List<TitleItem>,
@@ -42,16 +43,17 @@ data class HomeData(
 
 object HomeScraper {
 
-    private val SECTION_LATEST_EPISODES = "ÚLTIMOS EPISODIOS"
-    private val SECTION_ON_AIR = "EN EMISIÓN"
-    private val SECTION_LATEST_ANIMES = "ÚLTIMOS ANIMES AGREGADOS"
-    private val SECTION_LATEST_MOVIES = "ÚLTIMAS PELICULAS AGREGADAS"
+    private val SECTION_LATEST_EPISODES = "EPISODIOS"
+    private val SECTION_FEATURED = "RECOMENDADOS"
+    private val SECTION_LATEST_ANIMES = "ANIMES"
+    private val SECTION_LATEST_MOVIES = "PELICULAS"
     private val SECTION_SEASONS = "TEMPORADAS"
 
     private val postIdRegex = Regex("post-(\\d+)")
     private val episodeNumberRegex = Regex("(\\d+)")
+    private val yearRegex = Regex("\\b(19|20)\\d{2}\\b")
     private val wpSizeRegex = Regex("-(\\d+)x(\\d+)\\.(jpg|jpeg|png|webp)$")
-    private val nonceRegex = Regex("""dtGonza = \{"api":[^}]*?"nonce":"([a-f0-9]+)"""")
+    private val nonceRegex = Regex("""dtGonza\s*=\s*\{[^}]*?"nonce":"([a-f0-9]+)"""")
 
     private fun absolute(url: String): String {
         if (url.isEmpty() || url.startsWith("data:")) return ""
@@ -91,34 +93,41 @@ object HomeScraper {
             else -> null
         }
         val type = article.selectFirst(".item_type")?.text()?.trim()
+        val seasonName = article.selectFirst(".season_m .c")?.text()?.trim()?.takeIf { it.isNotEmpty() }
         return TitleItem(
             id = id,
             url = absolute(href),
-            title = article.selectFirst("h3.title, h3")?.text()?.trim().orEmpty(),
-            year = article.selectFirst(".data span")?.text()?.trim()?.takeIf { it.isNotEmpty() && it.all { ch -> ch.isDigit() } },
+            title = seasonName ?: article.selectFirst("h3.title, h3")?.text()?.trim().orEmpty(),
+            year = yearOf(article),
             image = imageOf(article, poster = true),
             type = type?.takeIf { it.isNotEmpty() } ?: kind,
             rating = article.selectFirst(".rating")?.text()?.trim()?.takeIf { it.isNotEmpty() }
         )
     }
 
+    private fun yearOf(article: Element): String? {
+        val text = article.selectFirst(".data span")?.text()?.trim().orEmpty()
+        return yearRegex.find(text)?.value ?: text.takeIf { it.isNotEmpty() && it.all { ch -> ch.isDigit() } }
+    }
+
     fun parseEpisode(article: Element): EpisodeItem? {
-        val href = article.selectFirst("a[href*=\"/episodio/\"]")?.attr("href") ?: return null
+        val href = article.selectFirst("a[href*=\"/ver/\"]")?.attr("href") ?: return null
         val id = postIdRegex.find(article.attr("id"))?.groupValues?.get(1)?.toInt() ?: 0
-        val epText = article.selectFirst(".epiposter h4, h4")?.text()?.trim().orEmpty()
+        val epText = article.selectFirst(".ep-badge")?.text()?.trim().orEmpty()
         return EpisodeItem(
             id = id,
             url = absolute(href),
             anime = article.selectFirst(".data h3, h3")?.text()?.trim().orEmpty(),
             episode = episodeNumberRegex.find(epText)?.groupValues?.get(1)?.toInt(),
             image = imageOf(article),
-            quality = article.selectFirst(".quality")?.text()?.trim()?.takeIf { it.isNotEmpty() }
+            quality = article.selectFirst(".quality")?.text()?.trim()?.takeIf { it.isNotEmpty() },
+            seasonLabel = article.selectFirst(".season-badge")?.text()?.trim()?.takeIf { it.isNotEmpty() }
         )
     }
 
     private fun sectionArticles(doc: Document, key: String): List<Element> {
         for (h2 in doc.select("h2")) {
-            if (!h2.text().trim().contains(key)) continue
+            if (!h2.text().trim().uppercase().contains(key)) continue
             var node = h2.parent()?.nextElementSibling()
             while (node != null) {
                 val articles = node.select("article")
@@ -146,7 +155,7 @@ object HomeScraper {
     private fun sectionMeta(doc: Document): Map<String, SectionMeta> {
         val keys = listOf(
             "EPISODIOS" to "episodes",
-            "EMISIÓN" to "onAir",
+            "RECOMENDADOS" to "featured",
             "ANIMES" to "animes",
             "PELICULAS" to "movies",
             "TEMPORADAS" to "seasons"
@@ -182,16 +191,16 @@ object HomeScraper {
             }
         }
 
-        val onAir = titles(doc, SECTION_ON_AIR)
+        val featured = titles(doc, SECTION_FEATURED)
         val latestAnimes = titles(doc, SECTION_LATEST_ANIMES)
         val latestMovies = titles(doc, SECTION_LATEST_MOVIES)
         val seasons = titles(doc, SECTION_SEASONS)
 
-        if (episodes.isEmpty() || onAir.isEmpty()) {
+        if (episodes.isEmpty() || featured.isEmpty()) {
             val h2Texts = doc.select("h2").take(8).map { it.text().trim() }
             UnAnimeLog.w(
                 "scrape",
-                "home sections missing: episodes=${episodeArticles.size} articles -> ${episodes.size} parsed, onAir=${onAir.size}, h2s=$h2Texts"
+                "home sections missing: episodes=${episodeArticles.size} articles -> ${episodes.size} parsed, featured=${featured.size}, h2s=$h2Texts"
             )
             DebugCapture.capture("home_variant.html", html)
         }
@@ -199,7 +208,7 @@ object HomeScraper {
         return HomeData(
             banner = banner,
             latestEpisodes = episodes,
-            onAir = onAir,
+            featured = featured,
             latestAnimes = latestAnimes,
             latestMovies = latestMovies,
             seasons = seasons,
@@ -207,7 +216,7 @@ object HomeScraper {
         ).also {
             UnAnimeLog.d(
                 "scrape",
-                "home: banner=${it.banner.size}, ${it.latestEpisodes.size} episodes, ${it.onAir.size} on air, ${it.latestAnimes.size} animes, ${it.latestMovies.size} movies, ${it.seasons.size} seasons, meta=${it.sectionMeta.entries.joinToString { (k, v) -> "$k=${v.count}/${v.seeAll?.substringAfterLast('/')}" }}"
+                "home: banner=${it.banner.size}, ${it.latestEpisodes.size} episodes, ${it.featured.size} featured, ${it.latestAnimes.size} animes, ${it.latestMovies.size} movies, ${it.seasons.size} seasons, meta=${it.sectionMeta.entries.joinToString { (k, v) -> "$k=${v.count}/${v.seeAll?.substringAfterLast('/')}" }}"
             )
         }
     }

@@ -16,9 +16,11 @@ object ShareLinks {
 
     private val reservedPaths = setOf(
         "inicio", "ver", "anime", "episodio", "episodios", "genero", "generos",
-        "pelicula", "peliculas", "temporada", "series", "buscar", "estrenos", "contacto",
-        "blog", "peticiones", "perfil", "dmca", "politicas"
+        "pelicula", "peliculas", "temporada", "temporadas", "series", "buscar", "estrenos",
+        "contacto", "blog", "peticiones", "perfil", "dmca", "politicas"
     )
+
+    private val titlePaths = setOf("anime", "pelicula", "temporada")
 
     private val _pending = MutableStateFlow<String?>(null)
     val pending: StateFlow<String?> = _pending.asStateFlow()
@@ -53,10 +55,11 @@ object ShareLinks {
         val segments = uri.pathSegments.orEmpty().filter { it.isNotBlank() }
         if (segments.isEmpty()) return null
         val clean = uri.buildUpon().clearQuery().fragment(null).build().toString()
+        val section = segments[0].lowercase()
         return when {
-            segments[0].equals("ver", true) && segments.size >= 2 -> episodeRoute(clean)
-            segments[0].equals("anime", true) && segments.size >= 2 -> titleRoute(clean)
-            segments[0].lowercase() in reservedPaths -> null
+            segments.size >= 2 && section == "ver" -> episodeRoute(clean)
+            segments.size >= 2 && section in titlePaths -> titleRoute(clean)
+            section in reservedPaths -> null
             else -> titleRoute(clean)
         }
     }

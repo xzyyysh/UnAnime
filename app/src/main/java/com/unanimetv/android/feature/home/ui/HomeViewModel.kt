@@ -29,7 +29,7 @@ class HomeViewModel : ViewModel() {
                     banner = home.banner.take(10).map {
                         AnimeSummary(id = it.id, title = it.title, image = it.image, url = it.url)
                     },
-                    featured = home.onAir.take(20).map {
+                    featured = home.featured.take(20).map {
                         FeaturedAnime(
                             title = it.title,
                             year = it.year,
@@ -45,6 +45,7 @@ class HomeViewModel : ViewModel() {
                             title = episode.anime,
                             image = episode.image,
                             badges = buildList {
+                                episode.seasonLabel?.let { add(it) }
                                 episode.episode?.let { add("Episodio $it") }
                                 episode.quality?.let { add(it) }
                             }

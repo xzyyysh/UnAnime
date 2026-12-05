@@ -219,7 +219,7 @@ private fun HomeGrid(
         if (uiState.featured.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHeader(
-                    title = "En emisión",
+                    title = "Recomendados",
                     modifier = Modifier.padding(horizontal = Spacing.lg)
                 )
             }
@@ -233,10 +233,10 @@ private fun HomeGrid(
         if (uiState.latestEpisodes.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHeader(
-                    title = "Últimos episodios",
+                    title = "Episodios recientes",
                     count = meta["episodes"]?.count,
                     actionText = meta["episodes"]?.seeAll?.let { "Ver todo" },
-                    onActionClick = { meta["episodes"]?.seeAll?.let { onSeeAll(it, "Últimos episodios") } },
+                    onActionClick = { meta["episodes"]?.seeAll?.let { onSeeAll(it, "Episodios recientes") } },
                     modifier = Modifier.padding(horizontal = Spacing.lg)
                 )
             }
@@ -252,10 +252,10 @@ private fun HomeGrid(
         if (uiState.popular.isNotEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionHeader(
-                    title = "Últimos animes",
+                    title = "Animes recientes",
                     count = meta["animes"]?.count,
                     actionText = meta["animes"]?.seeAll?.let { "Ver todo" },
-                    onActionClick = { meta["animes"]?.seeAll?.let { onSeeAll(it, "Últimos animes") } },
+                    onActionClick = { meta["animes"]?.seeAll?.let { onSeeAll(it, "Animes recientes") } },
                     modifier = Modifier.padding(horizontal = Spacing.lg)
                 )
             }
