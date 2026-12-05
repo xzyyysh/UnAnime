@@ -15,7 +15,8 @@ object StreamResolvers {
         "savefiles.top" to { url -> Savefiles.resolve(url) },
         "savefiles.com" to { url -> Savefiles.resolve(url) },
         "vidara.to" to { url -> Vidara.resolve(url) },
-        "hexload.com" to { url -> Hexload.resolve(url) }
+        "hexload.com" to { url -> Hexload.resolve(url) },
+        "peeplayer.com" to { url -> Peeplayer.resolve(url) }
     )
 
     private val resolverPatterns: List<Pair<Regex, suspend (String) -> StreamInfo>> = listOf(
@@ -28,6 +29,8 @@ object StreamResolvers {
         "voe.sx",
         "playmogo.com",
         "anonstream.co",
+        "firestream.to",
+        "frstream.life",
         "bysewihe.com",
         "byseraguci.com",
         "loritrainingstate.com",
