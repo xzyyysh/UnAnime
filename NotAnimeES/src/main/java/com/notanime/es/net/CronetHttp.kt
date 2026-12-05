@@ -136,13 +136,13 @@ object CronetHttp {
                     }
                 }
 
-                override fun onFailed(request: UrlRequest, info: UrlResponseInfo, error: CronetException) {
-                    UnAnimeLog.e("net", "$method $url failed", error)
-                    cont.resumeWithException(error)
+                override fun onFailed(request: UrlRequest, info: UrlResponseInfo?, error: CronetException) {
+                    UnAnimeLog.e("net", "$method $url failed (${info?.httpStatusCode ?: 0})", error)
+                    if (cont.isActive) cont.resumeWithException(error)
                 }
 
                 override fun onCanceled(request: UrlRequest, info: UrlResponseInfo?) {
-                    cont.resumeWithException(CancellationException("request cancelled"))
+                    if (cont.isActive) cont.resumeWithException(CancellationException("request cancelled"))
                 }
             }
             val builder = engine.newUrlRequestBuilder(url, callback, executor)
