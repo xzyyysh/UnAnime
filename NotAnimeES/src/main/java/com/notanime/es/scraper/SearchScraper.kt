@@ -33,16 +33,29 @@ object SearchScraper {
         return nonce
     }
 
+    private suspend fun query(fetcher: Fetcher, keyword: String, nonce: String): JSONObject {
+        val encoded = URLEncoder.encode(keyword, "UTF-8").replace("+", "%20")
+        return fetcher.json(
+            "${NotAnimeConfig.ORIGIN}/wp-json/dooplay/search?keyword=$encoded&nonce=$nonce"
+        )
+    }
+
     suspend fun search(fetcher: Fetcher, keyword: String): List<SearchResult> {
         val q = keyword.trim()
         if (q.length < 3) return emptyList()
-        val nonce = getNonce(fetcher)
-        val encoded = URLEncoder.encode(q, "UTF-8").replace("+", "%20")
-        val data = fetcher.json(
-            "${NotAnimeConfig.ORIGIN}/wp-json/dooplay/search?keyword=$encoded&nonce=$nonce"
-        )
-        if (data.has("error")) {
-            UnAnimeLog.w("search", "site returned error for \"$q\"")
+        var data = query(fetcher, q, getNonce(fetcher))
+        if (data.optString("error") == "no_verify_nonce") {
+            nonceCache = null
+            UnAnimeLog.d("search", "nonce rejected, refreshing")
+            data = query(fetcher, q, getNonce(fetcher))
+        }
+        val error = data.optString("error")
+        if (error.isNotEmpty()) {
+            if (error == "no_posts") {
+                UnAnimeLog.d("search", "\"$q\" -> 0 results")
+            } else {
+                UnAnimeLog.w("search", "site error for \"$q\": $error")
+            }
             return emptyList()
         }
         val results = mutableListOf<SearchResult>()
