@@ -39,6 +39,11 @@ object StreamResolvers {
         "streamwish.top"
     )
 
+    private val webviewPatterns = listOf(
+        Regex("filelion|vidhide|earnvids", RegexOption.IGNORE_CASE),
+        Regex("streamwish|swhoi|swoons", RegexOption.IGNORE_CASE)
+    )
+
     private val skippedHosts: Map<String, String> = mapOf(
         "mxdrop.sx" to "captcha-gate",
         "mixdrop.top" to "captcha-gate",
@@ -60,6 +65,7 @@ object StreamResolvers {
         val host = hostOf(url) ?: return null
         resolvers[host]?.let { return it }
         if (host in webviewHosts) return { target -> WebViewStream.resolve(target) }
+        if (webviewPatterns.any { it.containsMatchIn(host) }) return { target -> WebViewStream.resolve(target) }
         return resolverPatterns.firstOrNull { it.first.containsMatchIn(host) }?.second
     }
 

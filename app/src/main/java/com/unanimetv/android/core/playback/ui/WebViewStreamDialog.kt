@@ -2,6 +2,7 @@ package com.unanimetv.android.core.playback.ui
 
 import android.annotation.SuppressLint
 import android.net.Uri
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -182,6 +183,22 @@ fun WebViewStreamDialog(
                                     view.evaluateJavascript(
                                         "(function(){['.captcha-gate__play','.vjs-big-play-button','.plyr__control--overlaid','[data-plyr=play]','.plyr__play-large','.jw-icon-display','[class*=play-button]','button[aria-label*=play i]','video'].forEach(function(s){var e=document.querySelector(s);if(e){try{e.click()}catch(x){}if(s==='video'){try{e.play()}catch(x){}}}});})()",
                                         null
+                                    )
+                                }
+
+                                override fun onReceivedError(
+                                    view: WebView,
+                                    request: WebResourceRequest,
+                                    error: WebResourceError
+                                ) {
+                                    if (!request.isForMainFrame || captured) return
+                                    captured = true
+                                    onError(
+                                        if (error.errorCode == WebViewClient.ERROR_HOST_LOOKUP) {
+                                            "Servidor caído"
+                                        } else {
+                                            "No se pudo cargar el servidor"
+                                        }
                                     )
                                 }
 
