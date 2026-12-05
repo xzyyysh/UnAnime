@@ -23,7 +23,8 @@ data class SourceServer(
     val skipReason: String?,
     val stream: StreamInfo?,
     val error: String?,
-    val icon: String = ""
+    val icon: String = "",
+    val color: String = ""
 )
 
 data class SourceGroup(
@@ -64,8 +65,8 @@ object SourcesResolver {
         val groups = LinkedHashMap<String, MutableList<SourceServer>>()
         for (server in servers) {
             val host = StreamResolvers.hostOf(server.url)
-            val resolvable = StreamResolvers.resolverFor(server.url) != null
             val skipReason = StreamResolvers.skipReasonFor(server.url)
+            val resolvable = skipReason == null
             groups.getOrPut(server.lang) { mutableListOf() }.add(
                 SourceServer(
                     name = server.name,
@@ -76,7 +77,8 @@ object SourcesResolver {
                     skipReason = skipReason,
                     stream = null,
                     error = null,
-                    icon = server.icon
+                    icon = server.icon,
+                    color = server.color
                 )
             )
         }
@@ -107,8 +109,8 @@ object SourcesResolver {
         hostErrors: ConcurrentHashMap<String, String>
     ): SourceServer {
         val host = StreamResolvers.hostOf(server.url)
-        val resolvable = StreamResolvers.resolverFor(server.url) != null
         val skipReason = StreamResolvers.skipReasonFor(server.url)
+        val resolvable = skipReason == null
         val base = SourceServer(
             name = server.name,
             lang = server.lang,
@@ -118,7 +120,8 @@ object SourcesResolver {
             skipReason = skipReason,
             stream = null,
             error = null,
-            icon = server.icon
+            icon = server.icon,
+            color = server.color
         )
         if (!resolvable) {
             val probed = StreamErrors.probe(server.url)

@@ -1,5 +1,6 @@
 package com.notanime.es.extractor
 
+import com.notanime.es.util.UnAnimeLog
 import java.io.IOException
 import java.net.URI
 
@@ -16,11 +17,20 @@ object StreamResolvers {
         "savefiles.com" to { url -> Savefiles.resolve(url) },
         "vidara.to" to { url -> Vidara.resolve(url) },
         "hexload.com" to { url -> Hexload.resolve(url) },
-        "peeplayer.com" to { url -> Peeplayer.resolve(url) }
+        "peeplayer.com" to { url -> Peeplayer.resolve(url) },
+        "yourupload.com" to { url -> Youupload.resolve(url) },
+        "www.yourupload.com" to { url -> Youupload.resolve(url) },
+        "ghbrisk.com" to { url -> Streamwish.resolve(url) },
+        "ryderjet.com" to { url -> Streamwish.resolve(url) },
+        "streamwish.com" to { url -> Streamwish.resolve(url) },
+        "streamwish.to" to { url -> Streamwish.resolve(url) },
+        "swhoi.com" to { url -> Streamwish.resolve(url) }
     )
 
     private val resolverPatterns: List<Pair<Regex, suspend (String) -> StreamInfo>> = listOf(
         Regex("uqload", RegexOption.IGNORE_CASE) to { url -> Uqload.resolve(url) },
+        Regex("ghbrisk|ryderjet|streamwish|swhoi|swoons|streamhg", RegexOption.IGNORE_CASE) to
+            { url -> Streamwish.resolve(url) },
         Regex("filemoo", RegexOption.IGNORE_CASE) to { url -> WebViewStream.resolve(url) },
         Regex("dood", RegexOption.IGNORE_CASE) to { url -> WebViewStream.resolve(url) }
     )
@@ -47,6 +57,7 @@ object StreamResolvers {
     private val skippedHosts: Map<String, String> = mapOf(
         "mxdrop.sx" to "captcha-gate",
         "mixdrop.top" to "captcha-gate",
+        "mega.nz" to "Mega no soportado",
         "vixeo.io" to "host-down-522",
         "playmate.to" to "host-down-525"
     )
@@ -64,16 +75,22 @@ object StreamResolvers {
     fun resolverFor(url: String): (suspend (String) -> StreamInfo)? {
         val host = hostOf(url) ?: return null
         resolvers[host]?.let { return it }
+        resolverPatterns.firstOrNull { it.first.containsMatchIn(host) }?.let { return it.second }
         if (host in webviewHosts) return { target -> WebViewStream.resolve(target) }
         if (webviewPatterns.any { it.containsMatchIn(host) }) return { target -> WebViewStream.resolve(target) }
-        return resolverPatterns.firstOrNull { it.first.containsMatchIn(host) }?.second
+        return null
     }
 
     suspend fun resolveStream(url: String): StreamInfo {
-        val resolver = resolverFor(url)
-            ?: throw IOException("no resolver for host ${hostOf(url) ?: "unknown"}")
-        return resolver(url)
+        resolverFor(url)?.let { return it(url) }
+        skipReasonFor(url)?.let { throw IOException(it) }
+        runCatching { return Streamwish.resolve(url) }
+            .onSuccess { return it }
+            .onFailure { UnAnimeLog.d("streams", "packer miss ${hostOf(url)}: ${it.message}") }
+        return WebViewStream.resolve(url)
     }
+
+    fun canTryNative(url: String): Boolean = resolverFor(url) != null
 
     fun skipReasonFor(url: String): String? {
         val host = hostOf(url) ?: return null

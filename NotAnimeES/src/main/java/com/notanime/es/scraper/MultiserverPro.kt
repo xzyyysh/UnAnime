@@ -67,7 +67,9 @@ object MultiserverPro {
                 val item = items.optJSONObject(j) ?: continue
                 val url = resolve(item.optString("url"), keys) ?: continue
                 val name = item.optString("name").ifEmpty { hostOf(url) }
-                servers.add(EmbedServer(name, langName, url, item.optString("image")))
+                servers.add(
+                    EmbedServer(name, langName, url, item.optString("image"), item.optString("color"))
+                )
             }
         }
         return servers

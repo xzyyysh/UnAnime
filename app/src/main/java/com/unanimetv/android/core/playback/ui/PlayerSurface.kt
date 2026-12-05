@@ -253,22 +253,7 @@ private fun ServerOptionCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        if (server.icon.isNotEmpty()) {
-            AsyncImage(
-                model = server.icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-            )
-        } else {
-            Icon(
-                painter = painterResource(R.drawable.ic_tabler_player_play),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        ServerIconBadge(server)
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = server.name,
@@ -285,6 +270,35 @@ private fun ServerOptionCard(
         if (resolving) {
             CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
         }
+    }
+}
+
+@Composable
+private fun ServerIconBadge(server: SourceServer) {
+    val accent = runCatching { Color(android.graphics.Color.parseColor(server.color)) }.getOrNull()
+    if (server.icon.isNotEmpty()) {
+        AsyncImage(
+            model = server.icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(22.dp)
+                .clip(androidx.compose.foundation.shape.CircleShape)
+        )
+        return
+    }
+    val initial = server.name.trim().take(1).uppercase().ifEmpty { "?" }
+    Box(
+        modifier = Modifier
+            .size(22.dp)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(accent ?: Color.White.copy(alpha = 0.16f)),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = initial,
+            style = MaterialTheme.typography.labelSmall,
+            color = Color.White
+        )
     }
 }
 

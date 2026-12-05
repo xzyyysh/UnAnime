@@ -18,7 +18,8 @@ data class EmbedServer(
     val name: String,
     val lang: String,
     val url: String,
-    val icon: String = ""
+    val icon: String = "",
+    val color: String = ""
 )
 
 data class EpisodeNav(
