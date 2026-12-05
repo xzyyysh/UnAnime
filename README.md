@@ -1,7 +1,7 @@
 <h1 align="center">UnAnime</h1>
 
 <p align="center">
-  <img src="art/UnAnime.jpg" alt="UnAnime" width="160"/>
+  <img src="art/UnAnime.png" alt="UnAnime" width="160"/>
 </p>
 
 <p align="center">
