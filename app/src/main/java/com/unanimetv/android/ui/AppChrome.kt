@@ -305,19 +305,19 @@ private fun AppDrawer(
 private data class DrawerEntry(val label: String, val icon: Int, val path: String)
 
 private val CatalogEntries = listOf(
-    DrawerEntry("Últimos episodios", R.drawable.ic_tabler_player_play, "episodio"),
-    DrawerEntry("Animes", R.drawable.ic_tabler_device_tv, "online"),
+    DrawerEntry("Últimos episodios", R.drawable.ic_tabler_player_play, "ver"),
+    DrawerEntry("Animes", R.drawable.ic_tabler_device_tv, "anime"),
     DrawerEntry("Películas", R.drawable.ic_tabler_movie, "pelicula"),
     DrawerEntry("Temporadas", R.drawable.ic_tabler_calendar, "temporada")
 )
 
 private val GenreEntries = listOf(
-    DrawerEntry("En emisión", R.drawable.ic_tabler_flame, "genero/en-emision-1"),
-    DrawerEntry("Sin censura", R.drawable.ic_tabler_ban, "genero/sin-censura"),
-    DrawerEntry("Live Action", R.drawable.ic_tabler_world, "genero/live-action"),
-    DrawerEntry("Próximamente", R.drawable.ic_tabler_clock, "genero/proximamente"),
-    DrawerEntry("Blu-Ray / DVD", R.drawable.ic_tabler_disc, "genero/blu-ray-dvd-2"),
-    DrawerEntry("Ganadores de premios", R.drawable.ic_tabler_trophy, "genero/award-winning-anime")
+    DrawerEntry("Acción", R.drawable.ic_tabler_flame, "genero/accion"),
+    DrawerEntry("Romance", R.drawable.ic_tabler_star, "genero/romance"),
+    DrawerEntry("Isekai", R.drawable.ic_tabler_world, "genero/isekai"),
+    DrawerEntry("Shounen", R.drawable.ic_tabler_trending_up, "genero/shounen"),
+    DrawerEntry("Comedia", R.drawable.ic_tabler_player_play, "genero/comedia"),
+    DrawerEntry("Terror", R.drawable.ic_tabler_ban, "genero/terror")
 )
 
 private val FeaturedEntries = listOf(
