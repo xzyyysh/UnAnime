@@ -3,6 +3,7 @@ package com.unanimetv.android.core.age
 import android.content.Context
 import android.net.Uri
 import com.notanime.es.NotAnimeConfig
+import com.notanime.es.util.UnAnimeLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -14,10 +15,18 @@ object AdultGate {
     private val _pending = MutableStateFlow<(() -> Unit)?>(null)
     val pending = _pending.asStateFlow()
 
-    private fun prefs(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    @Volatile
+    private var confirmedCache: Boolean? = null
 
-    fun isConfirmed(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun isConfirmed(context: Context): Boolean {
+        confirmedCache?.let { return it }
+        val stored = prefs(context).getBoolean(KEY, false)
+        confirmedCache = stored
+        return stored
+    }
 
     private fun urlOf(route: String): String? =
         runCatching { Uri.parse(route).getQueryParameter("url") }.getOrNull()
@@ -37,7 +46,9 @@ object AdultGate {
     }
 
     fun confirm(context: Context) {
-        prefs(context).edit().putBoolean(KEY, true).apply()
+        prefs(context).edit().putBoolean(KEY, true).commit()
+        confirmedCache = true
+        UnAnimeLog.d("adult", "age gate confirmed, will not ask again")
         val action = _pending.value
         _pending.value = null
         action?.invoke()
