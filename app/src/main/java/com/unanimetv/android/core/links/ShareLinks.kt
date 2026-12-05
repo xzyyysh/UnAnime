@@ -10,17 +10,17 @@ import kotlinx.coroutines.flow.asStateFlow
 
 object ShareLinks {
 
-    private const val SITE_HOST = "veranime.ninja"
+    private val siteHosts = setOf("veranime.ninja", "verhentai.ninja")
 
     private val urlRegex = Regex("""https?://[^\s"'<>]+""", RegexOption.IGNORE_CASE)
 
     private val reservedPaths = setOf(
         "inicio", "ver", "anime", "episodio", "episodios", "genero", "generos",
         "pelicula", "peliculas", "temporada", "temporadas", "series", "buscar", "estrenos",
-        "contacto", "blog", "peticiones", "perfil", "dmca", "politicas"
+        "contacto", "blog", "peticiones", "perfil", "dmca", "politicas", "online", "hentai"
     )
 
-    private val titlePaths = setOf("anime", "pelicula", "temporada")
+    private val titlePaths = setOf("anime", "online", "pelicula", "temporada")
 
     private val _pending = MutableStateFlow<String?>(null)
     val pending: StateFlow<String?> = _pending.asStateFlow()
@@ -51,7 +51,7 @@ object ShareLinks {
     fun routeFor(uri: Uri?): String? {
         if (uri == null) return null
         val host = uri.host?.lowercase() ?: return null
-        if (host != SITE_HOST && !host.endsWith(".$SITE_HOST")) return null
+        if (siteHosts.none { host == it || host.endsWith(".$it") }) return null
         val segments = uri.pathSegments.orEmpty().filter { it.isNotBlank() }
         if (segments.isEmpty()) return null
         val clean = uri.buildUpon().clearQuery().fragment(null).build().toString()

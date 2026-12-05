@@ -59,7 +59,7 @@ class DirectFetcher(
             put("sec-fetch-site", site)
             if (body != null) put("x-requested-with", "XMLHttpRequest")
             if (referer != null) put("referer", referer)
-            if (cookieProvider != null && url.startsWith(NotAnimeConfig.ORIGIN)) {
+            if (cookieProvider != null && NotAnimeConfig.isOriginHost(url)) {
                 cookieProvider.invoke()?.let { put("cookie", it) }
             }
         }

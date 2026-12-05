@@ -39,6 +39,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.unanimetv.android.core.designsystem.tokens.Spacing
 import com.unanimetv.android.core.links.ShareLinks
+import com.unanimetv.android.core.age.AdultGate
+import com.unanimetv.android.core.age.AdultGateDialog
 import com.unanimetv.android.core.network.CloudflareGate
 import com.unanimetv.android.R
 import com.unanimetv.android.core.navigation.FAVORITES_ROUTE
@@ -88,7 +90,7 @@ fun UnAnimeApp() {
 
     LaunchedEffect(pendingLink) {
         val route = pendingLink ?: return@LaunchedEffect
-        navigateTo(navController, route)
+        AdultGate.gate(context, route) { navigateTo(navController, route) }
         ShareLinks.consume()
     }
 
@@ -111,7 +113,10 @@ fun UnAnimeApp() {
             selectedPath = backStackEntry?.arguments?.getString("url").takeIf {
                 currentRoute?.startsWith("catalog?") == true
             },
-            onCatalogClick = { path, title -> navigateTo(navController, catalogRoute(path, title)) },
+            onCatalogClick = { path, title ->
+                val route = catalogRoute(path, title)
+                AdultGate.gate(context, route) { navigateTo(navController, route) }
+            },
             onFavoritesClick = { navigateTo(navController, FAVORITES_ROUTE) },
             onHistoryClick = { navigateTo(navController, HISTORY_ROUTE) },
             drawerEnabled = !isDrawerLocked,
@@ -137,6 +142,8 @@ fun UnAnimeApp() {
             onDismiss = { CloudflareGate.dismiss() }
         )
     }
+
+    AdultGateDialog()
 
     pendingUpdate?.let { pending ->
         UpdateDialog(

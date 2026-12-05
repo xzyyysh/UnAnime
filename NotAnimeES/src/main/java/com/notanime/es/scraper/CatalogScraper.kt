@@ -55,12 +55,12 @@ object CatalogScraper {
     }
 
     suspend fun getArchive(fetcher: Fetcher, path: String, page: Int = 1): ArchivePage {
-        val clean = path.trim('/')
-        val url = if (page > 1) {
-            "${NotAnimeConfig.ORIGIN}/$clean/page/$page/"
+        val base = if (path.startsWith("http")) {
+            path.trimEnd('/')
         } else {
-            "${NotAnimeConfig.ORIGIN}/$clean/"
+            "${NotAnimeConfig.ORIGIN}/${path.trim('/')}"
         }
+        val url = if (page > 1) "$base/page/$page/" else "$base/"
         return parseArchive(fetcher.html(url))
     }
 

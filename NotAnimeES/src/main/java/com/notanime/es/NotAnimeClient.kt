@@ -42,11 +42,13 @@ class NotAnimeClient(private val fetcher: Fetcher = DirectFetcher()) {
     }
 
     suspend fun archive(path: String, page: Int = 1): ArchivePage {
-        val clean = when {
-            path.startsWith("http") -> java.net.URI(path).path?.trim('/').orEmpty()
-            else -> path.trim('/')
-        }
-        require(clean in CATALOG_PATHS.values || clean.startsWith("genero/")) {
+        val clean = if (path.startsWith("http")) path.trimEnd('/') else path.trim('/')
+        require(
+            clean.startsWith("http") ||
+                clean in CATALOG_PATHS.values ||
+                clean.startsWith("genero/") ||
+                clean == "online"
+        ) {
             "unknown archive path $clean"
         }
         return CatalogScraper.getArchive(fetcher, clean, page)

@@ -12,7 +12,7 @@ import kotlinx.coroutines.sync.withLock
 object CloudflareGate {
 
     private const val TIMEOUT_MS = 120_000L
-    private const val CLEARANCE_DOMAIN = ".veranime.ninja"
+    private val CLEARANCE_DOMAINS = listOf(".veranime.ninja", ".verhentai.ninja")
 
     private val mutex = Mutex()
 
@@ -45,9 +45,15 @@ object CloudflareGate {
     fun clear() {
         val manager = CookieManager.getInstance()
         val expired = "Expires=Thu, 01 Jan 1970 00:00:00 GMT; Max-Age=0; Path=/"
-        manager.setCookie(NotAnimeConfig.ORIGIN, "cf_clearance=; $expired")
-        manager.setCookie(NotAnimeConfig.ORIGIN, "cf_clearance=; Domain=$CLEARANCE_DOMAIN; $expired")
-        val stillThere = manager.getCookie(NotAnimeConfig.ORIGIN)?.contains("cf_clearance") == true
+        for (origin in NotAnimeConfig.origins) {
+            manager.setCookie(origin, "cf_clearance=; $expired")
+            for (domain in CLEARANCE_DOMAINS) {
+                manager.setCookie(origin, "cf_clearance=; Domain=$domain; $expired")
+            }
+        }
+        val stillThere = NotAnimeConfig.origins.any {
+            manager.getCookie(it)?.contains("cf_clearance") == true
+        }
         UnAnimeLog.d("cloudflare", "clearance cleared (still present: $stillThere)")
         if (stillThere) {
             manager.removeAllCookies(null)
@@ -60,8 +66,7 @@ object CloudflareGate {
         _challengeUrl.value = null
     }
 
-    private fun hasClearance(): Boolean =
-        CookieManager.getInstance()
-            .getCookie(NotAnimeConfig.ORIGIN)
-            ?.contains("cf_clearance") == true
+    private fun hasClearance(): Boolean = NotAnimeConfig.origins.any { origin ->
+        CookieManager.getInstance().getCookie(origin)?.contains("cf_clearance") == true
+    }
 }

@@ -7,6 +7,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.ui.platform.LocalContext
+import com.unanimetv.android.core.age.AdultGate
 import com.unanimetv.android.feature.catalog.ui.CatalogScreen
 import com.unanimetv.android.feature.episode.ui.EpisodeScreen
 import com.unanimetv.android.feature.favorites.ui.FavoritesScreen
@@ -31,6 +33,9 @@ fun UnAnimeNavHost(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val navigate: (String) -> Unit = { route -> AdultGate.gate(context, route) { navController.navigate(route) } }
+
     NavHost(
         navController = navController,
         startDestination = TopLevelDestination.HOME.route,
@@ -62,9 +67,9 @@ fun UnAnimeNavHost(
     ) {
         composable(TopLevelDestination.HOME.route) {
             HomeScreen(
-                onEpisodeClick = { navController.navigate(episodeRoute(it)) },
-                onTitleClick = { navController.navigate(titleRoute(it)) },
-                onSeeAll = { url, title -> navController.navigate(catalogRoute(url, title)) }
+                onEpisodeClick = { navigate(episodeRoute(it)) },
+                onTitleClick = { navigate(titleRoute(it)) },
+                onSeeAll = { url, title -> navigate(catalogRoute(url, title)) }
             )
         }
         composable(TopLevelDestination.SETTINGS.route) {
@@ -72,15 +77,15 @@ fun UnAnimeNavHost(
         }
         composable(FAVORITES_ROUTE) {
             FavoritesScreen(
-                onTitleClick = { navController.navigate(titleRoute(it)) },
-                onEpisodeClick = { navController.navigate(episodeRoute(it)) },
+                onTitleClick = { navigate(titleRoute(it)) },
+                onEpisodeClick = { navigate(episodeRoute(it)) },
                 onBack = { navController.popBackStack() }
             )
         }
         composable(HISTORY_ROUTE) {
             HistoryScreen(
-                onTitleClick = { navController.navigate(titleRoute(it)) },
-                onEpisodeClick = { navController.navigate(episodeRoute(it)) },
+                onTitleClick = { navigate(titleRoute(it)) },
+                onEpisodeClick = { navigate(episodeRoute(it)) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -91,8 +96,8 @@ fun UnAnimeNavHost(
                 path = url,
                 title = title,
                 onTitleClick = { target ->
-                    if (target.contains("/ver/")) navController.navigate(episodeRoute(target))
-                    else navController.navigate(titleRoute(target))
+                    if (target.contains("/ver/")) navigate(episodeRoute(target))
+                    else navigate(titleRoute(target))
                 }
             )
         }
@@ -100,7 +105,7 @@ fun UnAnimeNavHost(
             val url = entry.arguments?.getString("url").orEmpty()
             TitleScreen(
                 url = url,
-                onEpisodeClick = { navController.navigate(episodeRoute(it)) },
+                onEpisodeClick = { navigate(episodeRoute(it)) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -108,7 +113,7 @@ fun UnAnimeNavHost(
             val url = entry.arguments?.getString("url").orEmpty()
             EpisodeScreen(
                 url = url,
-                onTitleClick = { navController.navigate(titleRoute(it)) },
+                onTitleClick = { navigate(titleRoute(it)) },
                 onBack = { navController.popBackStack() }
             )
         }

@@ -308,7 +308,9 @@ private val CatalogEntries = listOf(
     DrawerEntry("Últimos episodios", R.drawable.ic_tabler_player_play, "ver"),
     DrawerEntry("Animes", R.drawable.ic_tabler_device_tv, "anime"),
     DrawerEntry("Películas", R.drawable.ic_tabler_movie, "pelicula"),
-    DrawerEntry("Temporadas", R.drawable.ic_tabler_calendar, "temporada")
+    DrawerEntry("Temporadas", R.drawable.ic_tabler_calendar, "temporada"),
+    DrawerEntry("Hentais", R.drawable.ic_tabler_flame, "https://ww1.verhentai.ninja/online/"),
+    DrawerEntry("Episodios +18", R.drawable.ic_tabler_ban, "https://ww1.verhentai.ninja/ver/")
 )
 
 private val FeaturedEntries = listOf(

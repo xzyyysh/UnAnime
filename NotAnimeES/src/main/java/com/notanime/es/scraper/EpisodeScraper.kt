@@ -80,7 +80,7 @@ object EpisodeScraper {
             when {
                 text.contains("anterior") -> prev = href.takeIf { it != "#" }
                 text.contains("siguiente") -> next = href.takeIf { it != "#" }
-                href.contains("/anime/") -> titleUrl = href
+                href.contains("/anime/") || href.contains("/online/") -> titleUrl = href
             }
         }
         return Triple(postId, type, servers to EpisodeNav(prev, next, titleUrl))
@@ -135,7 +135,7 @@ object EpisodeScraper {
         } else {
             null
         }
-        val animeTitle = doc.selectFirst(".pag_episodes a[href*=/anime/]")
+        val animeTitle = doc.selectFirst(".pag_episodes a[href*=/anime/], .pag_episodes a[href*=/online/]")
             ?.attr("title")?.trim()?.takeIf { it.isNotEmpty() }
         val headerNumbers = doc.selectFirst("h1.epih1")?.text()
             ?.let { episodeHeaderRegex.find(it)?.groupValues }
@@ -179,7 +179,7 @@ object EpisodeScraper {
             )
             val payload = runCatching {
                 withTimeoutOrNull(EMBED_TIMEOUT_MS) {
-                    fetcher.postForm("${NotAnimeConfig.ORIGIN}/wp-admin/admin-ajax.php", body, episodeUrl)
+                    fetcher.postForm("${NotAnimeConfig.originOf(episodeUrl)}/wp-admin/admin-ajax.php", body, episodeUrl)
                 }
             }.onFailure { UnAnimeLog.w("episode", "player ajax failed nume=$nume: ${it.message}") }.getOrNull()
             val embedUrl = payload

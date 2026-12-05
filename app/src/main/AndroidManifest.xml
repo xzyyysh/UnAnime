@@ -46,6 +46,10 @@
                 <data android:scheme="https" android:host="www.veranime.ninja" />
                 <data android:scheme="http" android:host="veranime.ninja" />
                 <data android:scheme="http" android:host="www.veranime.ninja" />
+                <data android:scheme="https" android:host="verhentai.ninja" />
+                <data android:scheme="https" android:host="ww1.verhentai.ninja" />
+                <data android:scheme="http" android:host="verhentai.ninja" />
+                <data android:scheme="http" android:host="ww1.verhentai.ninja" />
             </intent-filter>
 
             <intent-filter>
