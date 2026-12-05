@@ -27,9 +27,11 @@ object CurrentStream {
     private const val CACHE_MAX_BYTES = 2L * 1024 * 1024 * 1024
 
     private val client: OkHttpClient by lazy {
+        val (tls, manager) = MediaTls.sslContext()
         OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
+            .sslSocketFactory(tls.socketFactory, manager)
             .build()
     }
 
@@ -42,6 +44,7 @@ object CurrentStream {
     @Volatile private var lastPruneMs = 0L
 
     private fun streamCache(context: Context): SimpleCache {
+        MediaTls.register(context)
         synchronized(cacheLock) {
             cache?.let { return it }
             val dir = File(context.cacheDir, "stream_cache")
@@ -106,6 +109,7 @@ object CurrentStream {
     }
 
     fun dataSourceFactory(context: Context): DataSource.Factory = DataSource.Factory {
+        MediaTls.register(context)
         val headers = buildMap {
             referer?.let { put("Referer", it) }
         }
