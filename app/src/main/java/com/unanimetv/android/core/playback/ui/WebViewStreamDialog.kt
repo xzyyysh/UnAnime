@@ -47,7 +47,7 @@ private fun tapAt(webview: WebView, x: Float, y: Float) {
 }
 
 private const val GATE_CLICK_SCRIPT =
-    "<script>(function(){var n=0;var t=setInterval(function(){var b=document.querySelector('.captcha-gate__play');if(b){b.click();}if(++n>40)clearInterval(t);},400);})();</script>"
+    "<script>(function(){var n=0;var t=setInterval(function(){var b=document.querySelector('.captcha-gate__play, .vjs-big-play-button, .plyr__control--overlaid, [data-plyr=play]');if(b){b.click();}if(++n>40)clearInterval(t);},400);})();</script>"
 
 private fun injectedGateResponse(url: String): android.webkit.WebResourceResponse? {
     return try {
@@ -80,9 +80,16 @@ fun WebViewStreamDialog(
     onError: (String) -> Unit = {}
 ) {
     var captured by remember { mutableStateOf(false) }
+    var overlayVisible by remember(url) { mutableStateOf(true) }
     var webviewRef by remember { mutableStateOf<WebView?>(null) }
     val startedAt = remember(url) { System.currentTimeMillis() }
     val startHost = remember(url) { Uri.parse(url).host.orEmpty() }
+    var pageHost by remember(url) { mutableStateOf(startHost) }
+
+    LaunchedEffect(url) {
+        delay(4_000)
+        overlayVisible = false
+    }
 
     LaunchedEffect(url) {
         delay(TIMEOUT_MS)
@@ -158,16 +165,22 @@ fun WebViewStreamDialog(
                                     view: WebView,
                                     request: WebResourceRequest
                                 ): Boolean {
+                                    if (request.isForMainFrame) return false
                                     val host = request.url.host.orEmpty()
-                                    val allowed = host == startHost ||
-                                        familyOf(host) != null ||
-                                        host.endsWith("challenges.cloudflare.com")
-                                    return !allowed
+                                    return host != startHost &&
+                                        host != pageHost &&
+                                        familyOf(host) == null &&
+                                        !host.endsWith("challenges.cloudflare.com")
+                                }
+
+                                override fun onPageStarted(view: WebView, startedUrl: String, favicon: android.graphics.Bitmap?) {
+                                    Uri.parse(startedUrl).host?.takeIf { it.isNotEmpty() }?.let { pageHost = it }
                                 }
 
                                 override fun onPageFinished(view: WebView, finishedUrl: String) {
+                                    Uri.parse(finishedUrl).host?.takeIf { it.isNotEmpty() }?.let { pageHost = it }
                                     view.evaluateJavascript(
-                                        "(function(){['.captcha-gate__play','.vjs-big-play-button','.captcha_l','.jw-icon-display','[class*=play-button]'].forEach(function(s){var e=document.querySelector(s);if(e)e.click();});})()",
+                                        "(function(){['.captcha-gate__play','.vjs-big-play-button','.plyr__control--overlaid','[data-plyr=play]','.plyr__play-large','.jw-icon-display','[class*=play-button]','button[aria-label*=play i]','video'].forEach(function(s){var e=document.querySelector(s);if(e){try{e.click()}catch(x){}if(s==='video'){try{e.play()}catch(x){}}}});})()",
                                         null
                                     )
                                 }
@@ -205,20 +218,22 @@ fun WebViewStreamDialog(
                     modifier = Modifier.fillMaxSize(),
                     onRelease = { webviewRef = null }
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.94f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        NotAnimeLoader()
-                        Text(
-                            text = "Resolviendo stream…",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.padding(top = Spacing.md)
-                        )
+                if (overlayVisible) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.94f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            NotAnimeLoader()
+                            Text(
+                                text = "Resolviendo stream…",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.7f),
+                                modifier = Modifier.padding(top = Spacing.md)
+                            )
+                        }
                     }
                 }
             }
