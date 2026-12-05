@@ -90,7 +90,10 @@ fun UnAnimeNavHost(
             CatalogScreen(
                 path = url,
                 title = title,
-                onTitleClick = { navController.navigate(titleRoute(it)) }
+                onTitleClick = { target ->
+                    if (target.contains("/ver/")) navController.navigate(episodeRoute(target))
+                    else navController.navigate(titleRoute(target))
+                }
             )
         }
         composable(TITLE_ROUTE) { entry ->

@@ -4,6 +4,8 @@ import com.notanime.es.NotAnimeConfig
 import com.notanime.es.net.Fetcher
 import com.notanime.es.util.UnAnimeLog
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
+import org.jsoup.nodes.Element
 
 data class ArchivePage(
     val items: List<TitleItem>,
@@ -27,7 +29,7 @@ object CatalogScraper {
         val doc = Jsoup.parse(html)
         val seen = mutableSetOf<String>()
         val items = mutableListOf<TitleItem>()
-        for (article in doc.select("article")) {
+        for (article in archiveArticles(doc)) {
             val item = HomeScraper.parseTitle(article)
             if (item != null && item.title.isNotEmpty() && seen.add(item.url)) {
                 items.add(item)
@@ -42,6 +44,14 @@ object CatalogScraper {
         ).also {
             UnAnimeLog.d("catalog", "archive: ${it.items.size} items, page ${it.page}/${it.totalPages}")
         }
+    }
+
+    private fun archiveArticles(doc: Document): List<Element> {
+        val archive = doc.selectFirst("#archive-content")
+        if (archive != null) return archive.select("article")
+        val list = doc.selectFirst("div.items.full")
+        if (list != null) return list.select("article")
+        return emptyList()
     }
 
     suspend fun getArchive(fetcher: Fetcher, path: String, page: Int = 1): ArchivePage {
