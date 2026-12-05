@@ -19,6 +19,8 @@ object DiscordPresence {
     const val KEY_TITLE = "dc_title"
     const val KEY_STATE = "dc_state"
     const val KEY_POSTER = "dc_poster"
+    const val BUTTON_LABEL = "Get UnAnime"
+    const val SOURCE_URL = "https://github.com/xzyyysh/UnAnime/releases/latest"
 
     private const val PREFS_NAME = "unanime_discord"
     private const val SESSION_ATTEMPTS = 30
@@ -110,6 +112,7 @@ object DiscordPresence {
             DiscordBridge.nativeUpdatePresence(
                 APP_NAME, BROWSING_DETAILS, screenLabel,
                 BROWSING_IMAGE, null, null, null,
+                BUTTON_LABEL, SOURCE_URL,
                 browsingStartMs, 0L
             )
             mode = Mode.BROWSING
@@ -130,6 +133,7 @@ object DiscordPresence {
             DiscordBridge.nativeUpdatePresence(
                 name?.takeIf { it.isNotBlank() },
                 details, state, largeImage, largeText, null, null,
+                BUTTON_LABEL, SOURCE_URL,
                 startMs, endMs
             )
             mode = Mode.WATCHING
