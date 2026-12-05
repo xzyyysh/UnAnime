@@ -112,13 +112,6 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
         AboutCard()
         Spacer(modifier = Modifier.height(Spacing.md))
         if (cacheOpen) CacheDetailsDialog(onDismiss = { cacheOpen = false })
-        Text(
-            text = "All rights reserved",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
         Spacer(modifier = Modifier.height(120.dp))
     }
 }
