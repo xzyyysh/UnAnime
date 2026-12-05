@@ -3,6 +3,7 @@ package com.unanimetv.android.core.playback.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -359,7 +360,14 @@ private fun LanguageSelector(
                 ) {
                     val flag = languageFlag(group.lang)
                     if (flag != null) {
-                        Text(text = flag, style = MaterialTheme.typography.headlineSmall)
+                        Image(
+                            painter = painterResource(flag),
+                            contentDescription = group.lang,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(androidx.compose.foundation.shape.CircleShape)
+                        )
                     } else {
                         Icon(
                             painter = painterResource(R.drawable.ic_tabler_world),
@@ -374,9 +382,12 @@ private fun LanguageSelector(
     }
 }
 
-private fun languageFlag(lang: String): String? = when (lang.uppercase()) {
-    "SUB" -> "🇯🇵"
-    "LAT" -> "🇲🇽"
-    "ES" -> "🇪🇸"
-    else -> null
+private fun languageFlag(lang: String): Int? {
+    val key = lang.lowercase()
+    return when {
+        key.contains("sub") || key.contains("jap") || key == "jp" -> R.drawable.ic_flag_jp
+        key.contains("lat") || key.contains("mex") || key == "mx" -> R.drawable.ic_flag_mx
+        key.contains("cast") || key.contains("esp") || key == "es" -> R.drawable.ic_flag_es
+        else -> null
+    }
 }
