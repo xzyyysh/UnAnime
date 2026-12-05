@@ -122,9 +122,9 @@ object SourcesResolver {
         )
         if (!resolvable) {
             val probed = StreamErrors.probe(server.url)
-            val reason = probed ?: skipReason
-            UnAnimeLog.d("sources", "${server.name} skipped ($host): ${reason ?: "no resolver"}")
-            return base.copy(skipReason = reason)
+            val reason = probed ?: skipReason ?: "Servidor no soportado"
+            UnAnimeLog.d("sources", "${server.name} skipped ($host): $reason")
+            return base.copy(skipReason = reason, error = reason)
         }
         val priorError = host?.let { hostErrors[it] }
         if (priorError != null) {
