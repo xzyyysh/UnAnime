@@ -14,12 +14,12 @@
 
 ## Como usarlo en Android Studio
 
-Abre el proyecto en Android Studio, espera la sincronizacion de Gradle y selecciona el build variant `devDebug` en Build > Select Build Variant. Luego ejecuta la configuracion `app` en un dispositivo o emulador.
+Abre el proyecto en Android Studio, espera la sincronizacion de Gradle y selecciona el build variant `debug` en Build > Select Build Variant. Luego ejecuta la configuracion `app` en un dispositivo o emulador.
 
 Para compilar por terminal:
 
 ```
-./gradlew :app:compileDevDebugKotlin
+./gradlew :app:compileDebugKotlin
 ```
 
 ## License

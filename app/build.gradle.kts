@@ -1,7 +1,5 @@
 import java.util.Properties
 
-import com.android.build.api.variant.FilterConfiguration
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -26,13 +24,6 @@ android {
         targetSdk = 37
         versionCode = 7
         versionName = "1.0.6"
-    }
-
-    flavorDimensions += "env"
-    productFlavors {
-        create("dev") {
-            dimension = "env"
-        }
     }
 
     signingConfigs {
@@ -69,18 +60,6 @@ android {
             reset()
             include("arm64-v8a", "armeabi-v7a")
             isUniversalApk = false
-        }
-    }
-}
-
-androidComponents {
-    onVariants(selector().withFlavor("env" to "dev").withBuildType("debug")) { variant ->
-        variant.applicationId.set("com.unanimetv.android.dev")
-        variant.outputs.forEach { output ->
-            val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier
-            output.outputFileName.set(
-                if (abi != null) "UnAnime-dev-${variant.buildType}-$abi.apk" else "UnAnime-${variant.buildType}-dev.apk"
-            )
         }
     }
 }
