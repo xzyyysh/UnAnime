@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 
 data class SearchUiState(
     val isSearching: Boolean = false,
+    val completed: Boolean = false,
     val error: String? = null,
     val results: List<SearchResult> = emptyList()
 )
@@ -38,13 +39,17 @@ class SearchViewModel : ViewModel() {
                         _uiState.value = SearchUiState()
                         return@collectLatest
                     }
-                    _uiState.update { it.copy(isSearching = true, error = null) }
+                    _uiState.update { it.copy(isSearching = true, error = null, completed = false) }
                     try {
                         val results = ApiClient.search(q)
-                        _uiState.update { it.copy(isSearching = false, results = results) }
+                        _uiState.update { it.copy(isSearching = false, completed = true, results = results) }
                     } catch (e: Exception) {
                         _uiState.update {
-                            it.copy(isSearching = false, error = e.message ?: "Error inesperado")
+                            it.copy(
+                                isSearching = false,
+                                completed = true,
+                                error = e.message ?: "Error inesperado"
+                            )
                         }
                     }
                 }

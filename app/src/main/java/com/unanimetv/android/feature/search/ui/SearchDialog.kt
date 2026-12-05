@@ -133,7 +133,7 @@ fun SearchDialog(
                     }
                 }
                 AnimatedVisibility(
-                    visible = uiState.isSearching || uiState.results.isNotEmpty() || uiState.error != null,
+                    visible = uiState.isSearching || uiState.completed || uiState.error != null,
                     enter = fadeIn(tween(200)) + slideInVertically(tween(250)) { -it / 4 },
                     exit = fadeOut(tween(150)) + slideOutVertically(tween(200)) { -it / 4 }
                 ) {
