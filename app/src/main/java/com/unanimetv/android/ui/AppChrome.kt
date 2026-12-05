@@ -311,15 +311,6 @@ private val CatalogEntries = listOf(
     DrawerEntry("Temporadas", R.drawable.ic_tabler_calendar, "temporada")
 )
 
-private val GenreEntries = listOf(
-    DrawerEntry("Acción", R.drawable.ic_tabler_flame, "genero/accion"),
-    DrawerEntry("Romance", R.drawable.ic_tabler_star, "genero/romance"),
-    DrawerEntry("Isekai", R.drawable.ic_tabler_world, "genero/isekai"),
-    DrawerEntry("Shounen", R.drawable.ic_tabler_trending_up, "genero/shounen"),
-    DrawerEntry("Comedia", R.drawable.ic_tabler_player_play, "genero/comedia"),
-    DrawerEntry("Terror", R.drawable.ic_tabler_ban, "genero/terror")
-)
-
 private val FeaturedEntries = listOf(
     DrawerEntry("Popular en la web", R.drawable.ic_tabler_trending_up, "tendencias"),
     DrawerEntry("Mejores valorados", R.drawable.ic_tabler_star, "ratings")
@@ -369,10 +360,6 @@ private fun DrawerContent(
         HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.sm))
         DrawerSection("Catálogos")
         CatalogEntries.forEach { entry ->
-            DrawerItem(entry = entry, selectedPath = selectedPath, onCatalogClick = onCatalogClick)
-        }
-        DrawerSection("Géneros")
-        GenreEntries.forEach { entry ->
             DrawerItem(entry = entry, selectedPath = selectedPath, onCatalogClick = onCatalogClick)
         }
         DrawerSection("Destacados")
