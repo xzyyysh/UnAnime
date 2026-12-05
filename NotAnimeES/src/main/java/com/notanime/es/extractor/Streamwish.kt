@@ -7,7 +7,7 @@ import java.net.URI
 
 object Streamwish {
 
-    private val linksRegex = Regex("""links\s*=\s*\{[^}]*}""")
+    private val linksRegex = Regex("""links\s*=\s*\{[^}]*\}""")
     private val entryRegex = Regex("""["']?([A-Za-z_]+\d?)["']?\s*:\s*["']([^"']+)["']""")
     private val m3u8Regex = Regex("""https?://[^"'\s]+?\.m3u8[^"'\s]*""", RegexOption.IGNORE_CASE)
 
