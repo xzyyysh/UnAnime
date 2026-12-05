@@ -3,8 +3,10 @@ package com.notanime.es.scraper
 import com.notanime.es.NotAnimeConfig
 import com.notanime.es.net.Fetcher
 import com.notanime.es.util.UnAnimeLog
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import java.util.concurrent.ConcurrentHashMap
 
 data class ServerOption(
     val nume: Int,
@@ -47,6 +49,11 @@ data class EpisodeData(
 )
 
 object EpisodeScraper {
+
+    private const val CACHE_TTL_MS = 30_000L
+    private const val EMBED_TIMEOUT_MS = 4_000L
+
+    private val cache = ConcurrentHashMap<String, Pair<Long, EpisodeData>>()
 
     private val playerUrlRegex = Regex("go_to_player\\('([^']+)'\\)")
     private val odClassRegex = Regex("\\s+")
@@ -125,6 +132,15 @@ object EpisodeScraper {
         }
 
     suspend fun getEpisode(fetcher: Fetcher, episodeUrl: String): EpisodeData {
+        cache[episodeUrl]?.let { (at, data) ->
+            if (System.currentTimeMillis() - at < CACHE_TTL_MS) return data
+        }
+        val data = loadEpisode(fetcher, episodeUrl)
+        cache[episodeUrl] = System.currentTimeMillis() to data
+        return data
+    }
+
+    private suspend fun loadEpisode(fetcher: Fetcher, episodeUrl: String): EpisodeData {
         val html = fetcher.html(episodeUrl)
         val doc = Jsoup.parse(html)
         val (postId, type, serversAndNav) = parseEpisodePage(doc)
@@ -150,27 +166,33 @@ object EpisodeScraper {
         UnAnimeLog.d("episode", "postId=$postId type=$type servers=${servers.size}")
         var embedUrl: String? = null
         try {
-            val data = fetcher.json(
-                "${NotAnimeConfig.ORIGIN}/wp-json/dooplayer/v1/post/$postId?type=$type&source=1"
-            )
-            embedUrl = data.optString("embed_url").takeIf { it.isNotEmpty() }
+            val data = withTimeoutOrNull(EMBED_TIMEOUT_MS) {
+                fetcher.json(
+                    "${NotAnimeConfig.ORIGIN}/wp-json/dooplayer/v1/post/$postId?type=$type&source=1"
+                )
+            }
+            embedUrl = data?.optString("embed_url")?.takeIf { it.isNotEmpty() }
             UnAnimeLog.d("episode", "embed=$embedUrl")
         } catch (e: Exception) {
             UnAnimeLog.w("episode", "dooplayer failed for postId=$postId", e)
             embedUrl = null
         }
-        val embedServers = if (embedUrl != null) {
+        val embedServers = embedUrl?.let { url ->
             try {
-                parseEmbed(fetcher.html(embedUrl), embedUrl).also {
-                    UnAnimeLog.d("episode", "embed servers=${it.size}")
+                val html = withTimeoutOrNull(EMBED_TIMEOUT_MS) { fetcher.html(url) }
+                if (html == null) {
+                    UnAnimeLog.w("episode", "embed timed out: $url")
+                    emptyList()
+                } else {
+                    parseEmbed(html, url).also {
+                        UnAnimeLog.d("episode", "embed servers=${it.size}")
+                    }
                 }
             } catch (e: Exception) {
-                UnAnimeLog.w("episode", "embed parse failed", e)
+                UnAnimeLog.w("episode", "embed parse failed: ${e.message}")
                 emptyList()
             }
-        } else {
-            emptyList()
-        }
+        } ?: emptyList()
         return EpisodeData(
             postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers,
             image, poster, title, animeTitle, season, episode, parseGallery(doc)
