@@ -23,7 +23,7 @@ import com.notanime.es.scraper.TitleScraper
 class NotAnimeClient(private val fetcher: Fetcher = DirectFetcher()) {
 
     suspend fun home(): HomeData =
-        HomeScraper.parseHome(fetcher.html("${NotAnimeConfig.ORIGIN}/inicio/"))
+        HomeScraper.parseHome(fetcher.html("${NotAnimeConfig.ORIGIN}/"))
 
     suspend fun search(keyword: String): List<SearchResult> =
         SearchScraper.search(fetcher, keyword)
@@ -56,23 +56,23 @@ class NotAnimeClient(private val fetcher: Fetcher = DirectFetcher()) {
         val url = when {
             path.startsWith("http") -> path
             path.contains("/") -> "${NotAnimeConfig.ORIGIN}/$path"
-            else -> "${NotAnimeConfig.ORIGIN}/online/$path"
+            else -> "${NotAnimeConfig.ORIGIN}/anime/$path"
         }
         return TitleScraper.parseTitlePage(fetcher.html(url), url)
     }
 
     suspend fun episode(path: String): EpisodeData {
-        val url = if (path.startsWith("http")) path else "${NotAnimeConfig.ORIGIN}/episodio/$path"
+        val url = if (path.startsWith("http")) path else "${NotAnimeConfig.ORIGIN}/ver/$path"
         return EpisodeScraper.getEpisode(fetcher, url)
     }
 
     suspend fun episodeSources(path: String): List<SourceGroup> {
-        val url = if (path.startsWith("http")) path else "${NotAnimeConfig.ORIGIN}/episodio/$path"
+        val url = if (path.startsWith("http")) path else "${NotAnimeConfig.ORIGIN}/ver/$path"
         return SourcesResolver.getSources(fetcher, url)
     }
 
     suspend fun episodeServerGroups(path: String): List<SourceGroup> {
-        val url = if (path.startsWith("http")) path else "${NotAnimeConfig.ORIGIN}/episodio/$path"
+        val url = if (path.startsWith("http")) path else "${NotAnimeConfig.ORIGIN}/ver/$path"
         return SourcesResolver.listServers(fetcher, url)
     }
 
@@ -84,10 +84,10 @@ class NotAnimeClient(private val fetcher: Fetcher = DirectFetcher()) {
 
     companion object {
         val CATALOG_PATHS = mapOf(
-            "animes" to "online",
+            "animes" to "anime",
             "movies" to "pelicula",
             "seasons" to "temporada",
-            "episodes" to "episodio",
+            "episodes" to "ver",
             "trending" to "tendencias",
             "ratings" to "ratings"
         )

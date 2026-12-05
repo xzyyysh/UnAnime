@@ -13,6 +13,7 @@ object StreamResolvers {
         "mp4upload.com" to { url -> Mp4upload.resolve(url) },
         "www.mp4upload.com" to { url -> Mp4upload.resolve(url) },
         "savefiles.top" to { url -> Savefiles.resolve(url) },
+        "savefiles.com" to { url -> Savefiles.resolve(url) },
         "vidara.to" to { url -> Vidara.resolve(url) },
         "hexload.com" to { url -> Hexload.resolve(url) }
     )
@@ -23,11 +24,23 @@ object StreamResolvers {
         Regex("dood", RegexOption.IGNORE_CASE) to { url -> WebViewStream.resolve(url) }
     )
 
-    val skippedHosts: Map<String, String> = mapOf(
+    private val webviewHosts = setOf(
+        "voe.sx",
+        "playmogo.com",
+        "anonstream.co",
+        "bysewihe.com",
+        "byseraguci.com",
+        "loritrainingstate.com",
+        "lplaygo.com",
+        "filelions.top",
+        "streamwish.top"
+    )
+
+    private val skippedHosts: Map<String, String> = mapOf(
         "mxdrop.sx" to "captcha-gate",
+        "mixdrop.top" to "captcha-gate",
         "vixeo.io" to "host-down-522",
-        "playmate.to" to "host-down-525",
-        "anonstream.co" to "untested"
+        "playmate.to" to "host-down-525"
     )
 
     private val skippedHostPatterns: List<Pair<Regex, String>> = listOf(
@@ -43,6 +56,7 @@ object StreamResolvers {
     fun resolverFor(url: String): (suspend (String) -> StreamInfo)? {
         val host = hostOf(url) ?: return null
         resolvers[host]?.let { return it }
+        if (host in webviewHosts) return { target -> WebViewStream.resolve(target) }
         return resolverPatterns.firstOrNull { it.first.containsMatchIn(host) }?.second
     }
 

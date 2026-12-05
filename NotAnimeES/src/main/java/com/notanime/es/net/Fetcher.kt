@@ -4,10 +4,12 @@ import com.notanime.es.NotAnimeConfig
 import com.notanime.es.util.UnAnimeLog
 import org.json.JSONObject
 import java.io.IOException
+import java.net.URLEncoder
 
 interface Fetcher {
     suspend fun html(url: String): String
     suspend fun json(url: String): JSONObject
+    suspend fun postForm(url: String, fields: Map<String, String>, referer: String? = null): String
 }
 
 class DirectFetcher(
@@ -21,7 +23,29 @@ class DirectFetcher(
     override suspend fun json(url: String): JSONObject =
         JSONObject(fetch(url, accept = "application/json", dest = "empty", site = "same-origin"))
 
-    private suspend fun fetch(url: String, accept: String, dest: String, site: String): String {
+    override suspend fun postForm(url: String, fields: Map<String, String>, referer: String?): String =
+        fetch(
+            url,
+            accept = "*/*",
+            dest = "empty",
+            site = "same-origin",
+            body = encode(fields),
+            referer = referer
+        )
+
+    private fun encode(fields: Map<String, String>): String =
+        fields.entries.joinToString("&") { (key, value) ->
+            "${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
+        }
+
+    private suspend fun fetch(
+        url: String,
+        accept: String,
+        dest: String,
+        site: String,
+        body: String? = null,
+        referer: String? = null
+    ): String {
         val ua = userAgent ?: CronetHttp.USER_AGENT
         val chromeVersion = CHROME_VERSION.find(ua)?.groupValues?.get(1) ?: "157"
         val headers = buildMap {
@@ -33,11 +57,17 @@ class DirectFetcher(
             put("sec-fetch-dest", dest)
             put("sec-fetch-mode", if (dest == "document") "navigate" else "cors")
             put("sec-fetch-site", site)
+            if (body != null) put("x-requested-with", "XMLHttpRequest")
+            if (referer != null) put("referer", referer)
             if (cookieProvider != null && url.startsWith(NotAnimeConfig.ORIGIN)) {
                 cookieProvider.invoke()?.let { put("cookie", it) }
             }
         }
-        val response = CronetHttp.get(url, headers, userAgent)
+        val response = if (body != null) {
+            CronetHttp.post(url, body, FORM_CONTENT_TYPE, headers, userAgent)
+        } else {
+            CronetHttp.get(url, headers, userAgent)
+        }
         if (!response.isSuccessful) {
             UnAnimeLog.e("net", "fetch failed ${response.code} $url [${challengeMarker(response.body)}] ${response.body.take(250).replace(Regex("\\s+"), " ")}")
             throw IOException("direct ${response.code} $url")
@@ -55,6 +85,7 @@ class DirectFetcher(
     }
 
     private companion object {
+        const val FORM_CONTENT_TYPE = "application/x-www-form-urlencoded; charset=UTF-8"
         val CHROME_VERSION = Regex("""Chrome/(\d+)""")
     }
 }

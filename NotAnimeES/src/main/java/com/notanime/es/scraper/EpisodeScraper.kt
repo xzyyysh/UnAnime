@@ -6,6 +6,7 @@ import com.notanime.es.util.UnAnimeLog
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
 data class ServerOption(
@@ -55,8 +56,8 @@ object EpisodeScraper {
 
     private val cache = ConcurrentHashMap<String, Pair<Long, EpisodeData>>()
 
-    private val playerUrlRegex = Regex("go_to_player\\('([^']+)'\\)")
     private val odClassRegex = Regex("\\s+")
+    private val linksNonceRegex = Regex(""""linksnonce":"([a-f0-9]+)"""")
     private val episodeHeaderRegex = Regex("(\\d+)\\s*x\\s*(\\d+)")
 
     fun parseEpisodePage(doc: Document): Triple<Int, String, Pair<List<ServerOption>, EpisodeNav>> {
@@ -79,38 +80,15 @@ object EpisodeScraper {
             when {
                 text.contains("anterior") -> prev = href.takeIf { it != "#" }
                 text.contains("siguiente") -> next = href.takeIf { it != "#" }
-                href.contains("/online/") -> titleUrl = href
+                href.contains("/anime/") -> titleUrl = href
             }
         }
         return Triple(postId, type, servers to EpisodeNav(prev, next, titleUrl))
     }
 
-    fun parseEmbed(html: String, embedUrl: String): List<EmbedServer> {
-        val doc = Jsoup.parse(html)
-        val servers = mutableListOf<EmbedServer>()
-        var lang = ""
-        for (el in doc.select("[onclick*=go_to_player]")) {
-            val group = el.closest(".OD")
-            if (group != null) {
-                lang = group.className()
-                    .split(odClassRegex)
-                    .firstOrNull { it.startsWith("OD_") && it != "ODDIV" }
-                    ?.substring(3)
-                    ?.replace('_', ' ')
-                    ?: lang
-            }
-            val url = playerUrlRegex.find(el.attr("onclick"))?.groupValues?.get(1)
-            val name = el.selectFirst("span")?.text()?.trim().orEmpty()
-            val icon = el.selectFirst("img")?.attr("src").orEmpty()
-            val iconUrl = if (icon.startsWith("http") || icon.isEmpty()) {
-                icon
-            } else {
-                runCatching { java.net.URI(embedUrl).resolve(icon).toString() }.getOrDefault(icon)
-            }
-            if (url != null) servers.add(EmbedServer(name, lang, url, iconUrl))
-        }
-        return servers
-    }
+    fun extractLinksNonce(html: String): String? = linksNonceRegex.find(html)?.groupValues?.get(1)
+
+    fun parseEmbed(html: String): List<EmbedServer> = MultiserverPro.parse(html)
 
     private val ogTitleSiteSuffixRegex = Regex("\\|\\s*[^|]+$")
     private val ogTitleTagRegex = Regex("【[^】]*】")
@@ -155,7 +133,7 @@ object EpisodeScraper {
         } else {
             null
         }
-        val animeTitle = doc.selectFirst(".pag_episodes a[href*=/online/]")
+        val animeTitle = doc.selectFirst(".pag_episodes a[href*=/anime/]")
             ?.attr("title")?.trim()?.takeIf { it.isNotEmpty() }
         val headerNumbers = doc.selectFirst("h1.epih1")?.text()
             ?.let { episodeHeaderRegex.find(it)?.groupValues }
@@ -164,38 +142,62 @@ object EpisodeScraper {
         val title = doc.selectFirst("meta[property=og:title]")?.attr("content")
             ?.let(::cleanOgTitle)?.takeIf { it.isNotEmpty() }
         UnAnimeLog.d("episode", "postId=$postId type=$type servers=${servers.size}")
-        var embedUrl: String? = null
-        try {
-            val data = withTimeoutOrNull(EMBED_TIMEOUT_MS) {
-                fetcher.json(
-                    "${NotAnimeConfig.ORIGIN}/wp-json/dooplayer/v1/post/$postId?type=$type&source=1"
-                )
-            }
-            embedUrl = data?.optString("embed_url")?.takeIf { it.isNotEmpty() }
-            UnAnimeLog.d("episode", "embed=$embedUrl")
-        } catch (e: Exception) {
-            UnAnimeLog.w("episode", "dooplayer failed for postId=$postId", e)
-            embedUrl = null
-        }
-        val embedServers = embedUrl?.let { url ->
-            try {
-                val html = withTimeoutOrNull(EMBED_TIMEOUT_MS) { fetcher.html(url) }
-                if (html == null) {
-                    UnAnimeLog.w("episode", "embed timed out: $url")
-                    emptyList()
-                } else {
-                    parseEmbed(html, url).also {
-                        UnAnimeLog.d("episode", "embed servers=${it.size}")
-                    }
-                }
-            } catch (e: Exception) {
-                UnAnimeLog.w("episode", "embed parse failed: ${e.message}")
-                emptyList()
-            }
-        } ?: emptyList()
+        val nonce = extractLinksNonce(html)
+        val embeds = loadEmbeds(fetcher, postId, type, servers, nonce, episodeUrl)
+        val embedUrl = embeds.url
+        val embedServers = embeds.servers
         return EpisodeData(
             postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers,
             image, poster, title, animeTitle, season, episode, parseGallery(doc)
         )
     }
+
+    private suspend fun loadEmbeds(
+        fetcher: Fetcher,
+        postId: Int,
+        type: String,
+        servers: List<ServerOption>,
+        nonce: String?,
+        episodeUrl: String
+    ): Embeds {
+        if (nonce == null) {
+            UnAnimeLog.w("episode", "linksnonce not found for postId=$postId")
+            return Embeds(null, emptyList())
+        }
+        val numes = servers.map { it.nume }.ifEmpty { listOf(1) }
+        val collected = mutableListOf<EmbedServer>()
+        var firstEmbed: String? = null
+        for (nume in numes) {
+            val body = mapOf(
+                "action" to "doo_player_ajax",
+                "post" to postId.toString(),
+                "nume" to nume.toString(),
+                "type" to type,
+                "nonce" to nonce
+            )
+            val payload = runCatching {
+                withTimeoutOrNull(EMBED_TIMEOUT_MS) {
+                    fetcher.postForm("${NotAnimeConfig.ORIGIN}/wp-admin/admin-ajax.php", body, episodeUrl)
+                }
+            }.onFailure { UnAnimeLog.w("episode", "player ajax failed nume=$nume: ${it.message}") }.getOrNull()
+            val embedUrl = payload
+                ?.let { runCatching { JSONObject(it).optString("embed_url") }.getOrNull() }
+                ?.takeIf { it.startsWith("http") }
+                ?: continue
+            if (firstEmbed == null) firstEmbed = embedUrl
+            val embedHtml = runCatching {
+                withTimeoutOrNull(EMBED_TIMEOUT_MS) { fetcher.html(embedUrl) }
+            }.getOrNull()
+            if (embedHtml == null) {
+                UnAnimeLog.w("episode", "embed load failed: $embedUrl")
+                continue
+            }
+            collected.addAll(parseEmbed(embedHtml))
+        }
+        val unique = collected.distinctBy { it.url }
+        UnAnimeLog.d("episode", "embed=$firstEmbed servers=${unique.size}")
+        return Embeds(firstEmbed, unique)
+    }
+
+    private data class Embeds(val url: String?, val servers: List<EmbedServer>)
 }

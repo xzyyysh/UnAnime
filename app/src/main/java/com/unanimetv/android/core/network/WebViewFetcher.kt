@@ -6,6 +6,7 @@ import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import com.notanime.es.NotAnimeConfig
 import com.notanime.es.net.Fetcher
 import com.notanime.es.util.UnAnimeLog
 import kotlinx.coroutines.CompletableDeferred
@@ -13,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
+import java.net.URLEncoder
 
 class WebViewFetcher(private val context: Context) : Fetcher {
 
@@ -31,6 +33,19 @@ class WebViewFetcher(private val context: Context) : Fetcher {
     override suspend fun html(url: String): String = load(url, HTML_EXPR)
 
     override suspend fun json(url: String): JSONObject = JSONObject(load(url, TEXT_EXPR))
+
+    override suspend fun postForm(url: String, fields: Map<String, String>, referer: String?): String {
+        val body = fields.entries.joinToString("&") { (key, value) ->
+            "${URLEncoder.encode(key, "UTF-8")}=${URLEncoder.encode(value, "UTF-8")}"
+        }
+        val expression = """
+            fetch('$url', {method:'POST', credentials:'include', headers:{'content-type':'application/x-www-form-urlencoded; charset=UTF-8','x-requested-with':'XMLHttpRequest'}, body:${JSONObject.quote(body)}})
+              .then(function(r){return r.text()})
+              .then(function(t){UnAnimeBridge.onText(t)})
+              .catch(function(e){UnAnimeBridge.onText('')});
+        """.trimIndent()
+        return load(NotAnimeConfig.ORIGIN + "/", expression)
+    }
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     private suspend fun load(url: String, expression: String): String =
