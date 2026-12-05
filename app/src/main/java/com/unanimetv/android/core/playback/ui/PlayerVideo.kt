@@ -325,7 +325,7 @@ fun PlayerVideo(
             }
         }
         AnimatedVisibility(
-            visible = controlsVisible && settingsOpen,
+            visible = showControls && settingsOpen,
             enter = fadeIn(tween(150)),
             exit = fadeOut(tween(150)),
             modifier = Modifier
