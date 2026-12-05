@@ -67,6 +67,7 @@ object TitleScraper {
     private val genreSlugRegex = Regex("/genero/([^/]+)/?$")
     private val tmdbValueRegex = Regex("([\\d.]+)")
     private val tmdbVotesRegex = Regex("(\\d+)\\s*votos")
+    private val ignoredGenres = setOf("ver-anime")
 
     private fun absolute(url: String): String {
         if (url.isEmpty() || url.startsWith("data:")) return ""
@@ -151,8 +152,9 @@ object TitleScraper {
 
         val genres = mutableListOf<GenreRef>()
         for (el in doc.select(".sgeneros a")) {
-            val slug = genreSlugRegex.find(el.attr("href"))?.groupValues?.get(1)
-            if (slug != null) genres.add(GenreRef(slug, el.text().trim()))
+            val slug = genreSlugRegex.find(el.attr("href"))?.groupValues?.get(1) ?: continue
+            if (slug in ignoredGenres) continue
+            genres.add(GenreRef(slug, el.text().trim()))
         }
 
         val type = doc.selectFirst("li.dooplay_player_option")?.attr("data-type")?.takeIf { it.isNotEmpty() }
@@ -160,9 +162,12 @@ object TitleScraper {
 
         val cast = mutableListOf<CastMember>()
         for (person in doc.select(".person")) {
+            val name = person.selectFirst("meta[itemprop=name]")?.attr("content")?.trim()?.takeIf { it.isNotEmpty() }
+                ?: person.selectFirst(".name a, .name")?.text()?.trim()?.takeIf { it.isNotEmpty() }
+                ?: continue
             cast.add(
                 CastMember(
-                    name = person.selectFirst(".name")?.text()?.trim().orEmpty(),
+                    name = name,
                     role = person.selectFirst(".caracter")?.text()?.trim().orEmpty(),
                     image = img(person)
                 )
