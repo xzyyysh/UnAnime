@@ -2,6 +2,7 @@ package com.notanime.es.net
 
 import com.notanime.es.NotAnimeConfig
 import com.notanime.es.util.UnAnimeLog
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.io.IOException
 import java.net.URLEncoder
@@ -63,16 +64,26 @@ class DirectFetcher(
                 cookieProvider.invoke()?.let { put("cookie", it) }
             }
         }
-        val response = if (body != null) {
-            CronetHttp.post(url, body, FORM_CONTENT_TYPE, headers, userAgent)
-        } else {
-            CronetHttp.get(url, headers, userAgent)
+        var response = execute(url, body, headers)
+        if (response.code >= 500 && body == null) {
+            UnAnimeLog.w("net", "server error ${response.code}, retrying $url")
+            delay(RETRY_DELAY_MS)
+            response = execute(url, body, headers)
         }
         if (!response.isSuccessful) {
             UnAnimeLog.e("net", "fetch failed ${response.code} $url [${challengeMarker(response.body)}] ${response.body.take(250).replace(Regex("\\s+"), " ")}")
-            throw IOException("direct ${response.code} $url")
+            throw IOException(
+                if (response.code >= 500) "El sitio está caído (${response.code})" else "direct ${response.code} $url"
+            )
         }
         return response.body
+    }
+
+    private suspend fun execute(url: String, body: String?, headers: Map<String, String>) =
+        if (body != null) {
+            CronetHttp.post(url, body, FORM_CONTENT_TYPE, headers, userAgent)
+        } else {
+            CronetHttp.get(url, headers, userAgent)
     }
 
     private fun challengeMarker(body: String): String = when {
@@ -85,6 +96,7 @@ class DirectFetcher(
     }
 
     private companion object {
+        const val RETRY_DELAY_MS = 700L
         const val FORM_CONTENT_TYPE = "application/x-www-form-urlencoded; charset=UTF-8"
         val CHROME_VERSION = Regex("""Chrome/(\d+)""")
     }

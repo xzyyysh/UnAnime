@@ -3,6 +3,9 @@ package com.notanime.es.scraper
 import com.notanime.es.NotAnimeConfig
 import com.notanime.es.net.Fetcher
 import com.notanime.es.util.UnAnimeLog
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
@@ -53,7 +56,8 @@ data class EpisodeData(
 object EpisodeScraper {
 
     private const val CACHE_TTL_MS = 30_000L
-    private const val EMBED_TIMEOUT_MS = 4_000L
+    private const val EMBED_TIMEOUT_MS = 6_000L
+    private const val ATTEMPTS = 2
 
     private val cache = ConcurrentHashMap<String, Pair<Long, EpisodeData>>()
 
@@ -179,11 +183,7 @@ object EpisodeScraper {
                 "type" to type,
                 "nonce" to nonce
             )
-            val payload = runCatching {
-                withTimeoutOrNull(EMBED_TIMEOUT_MS) {
-                    fetcher.postForm("${NotAnimeConfig.originOf(episodeUrl)}/wp-admin/admin-ajax.php", body, episodeUrl)
-                }
-            }.onFailure { UnAnimeLog.w("episode", "player ajax failed nume=$nume: ${it.message}") }.getOrNull()
+            val payload = postEmbed(fetcher, episodeUrl, body, nume)
             val embedUrl = payload
                 ?.let { runCatching { JSONObject(it).optString("embed_url") }.getOrNull() }
                 ?.takeIf { it.startsWith("http") }
@@ -204,6 +204,37 @@ object EpisodeScraper {
         val unique = collected.distinctBy { it.url }
         UnAnimeLog.d("episode", "embed=$firstEmbed servers=${unique.size} banner=${banner != null}")
         return Embeds(firstEmbed, unique, banner)
+    }
+
+    private suspend fun stillActive(): Boolean = try {
+        currentCoroutineContext().ensureActive()
+        true
+    } catch (_: kotlinx.coroutines.CancellationException) {
+        false
+    }
+
+    private suspend fun postEmbed(
+        fetcher: Fetcher,
+        episodeUrl: String,
+        body: Map<String, String>,
+        nume: Int
+    ): String? {
+        repeat(ATTEMPTS) { attempt ->
+            val result = runCatching {
+                withTimeoutOrNull(EMBED_TIMEOUT_MS) {
+                    fetcher.postForm("${NotAnimeConfig.originOf(episodeUrl)}/wp-admin/admin-ajax.php", body, episodeUrl)
+                }
+            }
+            result.getOrNull()?.let { return it }
+            val error = result.exceptionOrNull()
+            if (error is kotlinx.coroutines.CancellationException && !stillActive()) throw error
+            UnAnimeLog.w(
+                "episode",
+                "player ajax failed nume=$nume attempt=${attempt + 1}: ${error?.message ?: "timeout"}"
+            )
+            if (attempt < ATTEMPTS - 1) delay(400)
+        }
+        return null
     }
 
     private data class Embeds(
