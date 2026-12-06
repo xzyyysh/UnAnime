@@ -53,6 +53,7 @@ fun PlayerSurface(
     selectedLanguage: String?,
     isLoading: Boolean,
     resolvingUrl: String?,
+    backdropUrl: String?,
     started: Boolean,
     fullscreenActive: Boolean,
     title: String?,
@@ -84,6 +85,7 @@ fun PlayerSurface(
             )
             unavailable -> Box(modifier = Modifier.fillMaxSize()) {
                 BackdropBanner(
+                    backdropUrl = backdropUrl,
                     canPlay = false,
                     resolving = resolvingUrl != null,
                     onPlay = onPlay
@@ -103,6 +105,7 @@ fun PlayerSurface(
             )
             fullscreenActive -> Box(modifier = Modifier.fillMaxSize().background(Color.Black))
             !started -> BackdropBanner(
+                backdropUrl = backdropUrl,
                 canPlay = stream != null,
                 resolving = resolvingUrl != null,
                 onPlay = onPlay
@@ -301,20 +304,33 @@ private fun ServerIconBadge(server: SourceServer) {
 
 @Composable
 private fun BackdropBanner(
+    backdropUrl: String?,
     canPlay: Boolean,
     resolving: Boolean,
     onPlay: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(R.drawable.player_banner),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(6.dp)
-        )
+        val backdrop = backdropUrl?.takeIf { it.startsWith("http") }
+        if (backdrop != null) {
+            AsyncImage(
+                model = backdrop,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(6.dp)
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.player_banner),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .blur(6.dp)
+            )
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
