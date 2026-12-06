@@ -55,6 +55,9 @@ object DiscordPresence {
         if (!DiscordBridge.available) {
             throw DiscordSessionException("Discord no está disponible en este dispositivo")
         }
+        if (!isDiscordInstalled(context)) {
+            throw DiscordSessionException("Instala la app de Discord e inicia sesión para usar Rich Presence")
+        }
         val started = withContext(Dispatchers.IO) { DiscordBridge.nativeInit(CLIENT_ID) }
         DcLog.d("enable started=$started")
         if (!started) throw DiscordSessionException("No se pudo conectar con Discord")
@@ -171,6 +174,11 @@ object DiscordPresence {
         DcLog.d("shutdown")
         runCatching { DiscordBridge.nativeShutdown() }
     }
+
+    private fun isDiscordInstalled(context: Context): Boolean = runCatching {
+        context.packageManager.getPackageInfo("com.discord", 0)
+        true
+    }.getOrDefault(false)
 
     private fun ensurePrefs(context: Context) {
         if (prefs != null) return

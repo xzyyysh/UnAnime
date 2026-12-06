@@ -21,6 +21,7 @@ std::mutex gMutex;
 std::shared_ptr<discordpp::Client> gClient;
 std::thread gLoop;
 std::atomic<bool> gRunning{false};
+std::atomic<bool> gPresenceOk{false};
 
 std::optional<std::string> toStr(JNIEnv* env, jstring value) {
     if (value == nullptr) return std::nullopt;
@@ -66,10 +67,13 @@ Java_com_unanimetv_dc_DiscordBridge_nativeInit(JNIEnv* env, jobject, jlong clien
         DC_LOGD("status=%d error=%d detail=%d",
                 static_cast<int>(status), static_cast<int>(error), errorDetail);
     });
-    client->Connect();
+    client->AddLogCallback([](std::string message, discordpp::LoggingSeverity severity) {
+        DC_LOGD("sdk[%d] %s", static_cast<int>(severity), message.c_str());
+    }, discordpp::LoggingSeverity::Info);
     gClient = client;
     startLoop();
-    DC_LOGD("nativeInit clientId=%lld connecting", static_cast<long long>(clientId));
+    DC_LOGD("nativeInit clientId=%lld rpc mode (no Connect)",
+            static_cast<long long>(clientId));
     return JNI_TRUE;
 }
 
@@ -111,8 +115,9 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
         }
     }
     gClient->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
+        gPresenceOk = result.Successful();
         if (result.Successful()) {
-            DC_LOGD("presence updated");
+            DC_LOGD("presence updated via rpc");
         } else {
             DC_LOGW("presence failed type=%d error=%s",
                     static_cast<int>(result.Type()), result.Error().c_str());
@@ -124,11 +129,8 @@ extern "C" JNIEXPORT jboolean JNICALL
 Java_com_unanimetv_dc_DiscordBridge_nativeIsAuthenticated(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gMutex);
     if (!gClient) return JNI_FALSE;
-    const auto status = static_cast<int>(gClient->GetStatus());
-    const bool ready = gClient->GetStatus() == discordpp::Client::Status::Ready;
-    const bool user = ready && gClient->GetCurrentUserV2().has_value();
-    DC_LOGD("isAuthenticated status=%d ready=%d user=%d", status, ready ? 1 : 0, user ? 1 : 0);
-    return user ? JNI_TRUE : JNI_FALSE;
+    DC_LOGD("isAuthenticated client=1 presenceOk=%d", gPresenceOk.load() ? 1 : 0);
+    return JNI_TRUE;
 }
 
 extern "C" JNIEXPORT void JNICALL
