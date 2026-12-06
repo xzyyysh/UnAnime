@@ -50,7 +50,8 @@ data class EpisodeData(
     val animeTitle: String? = null,
     val season: Int? = null,
     val episode: Int? = null,
-    val gallery: List<EpisodeScreenshot> = emptyList()
+    val gallery: List<EpisodeScreenshot> = emptyList(),
+    val playerBanner: String? = null
 )
 
 object EpisodeScraper {
@@ -152,10 +153,11 @@ object EpisodeScraper {
         val embeds = loadEmbeds(fetcher, postId, type, servers, nonce, episodeUrl)
         val embedUrl = embeds.url
         val embedServers = embeds.servers
-        val image = embeds.banner ?: ogImage ?: gallery.firstOrNull()?.full
+        val image = ogImage ?: gallery.firstOrNull()?.full
         return EpisodeData(
             postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers,
-            image, poster, title, animeTitle, season, episode, gallery
+            image, poster, title, animeTitle, season, episode, gallery,
+            embeds.banner
         )
     }
 

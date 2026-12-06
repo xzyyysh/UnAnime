@@ -176,6 +176,7 @@ class EpisodeViewModel(
                         ?: episode.title?.substringBefore(" - ")?.takeIf { it.isNotBlank() },
                     titleUrl = episode.nav.titleUrl?.absoluteUrl(),
                     image = episode.image ?: entry?.image?.takeIf { it.isNotEmpty() },
+                    playerBanner = episode.playerBanner,
                     posterUrl = posterCache[episode.nav.titleUrl.orEmpty()],
                     seasonNumber = episode.season,
                     episodeNumber = episode.episode,

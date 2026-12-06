@@ -262,7 +262,7 @@ private fun EpisodeContent(
         selectedLanguage = uiState.selectedLanguage,
         isLoading = uiState.isLoading,
         resolvingUrl = uiState.resolvingUrl,
-        backdropUrl = uiState.image,
+        backdropUrl = uiState.playerBanner,
         started = started,
         fullscreenActive = fullscreen,
         title = uiState.title,

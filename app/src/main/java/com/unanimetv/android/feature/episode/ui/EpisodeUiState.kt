@@ -13,6 +13,7 @@ data class EpisodeUiState(
     val animeTitle: String? = null,
     val titleUrl: String? = null,
     val image: String? = null,
+    val playerBanner: String? = null,
     val posterUrl: String? = null,
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
