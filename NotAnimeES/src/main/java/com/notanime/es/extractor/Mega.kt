@@ -17,15 +17,19 @@ data class MegaStream(
 
 object Mega {
 
-    private val modernRegex = Regex("""mega\.(?:nz|co\.nz)/(?:embed/|file/)?([A-Za-z0-9_-]{8})[#!]([A-Za-z0-9_-]{43,})""")
-    private val legacyRegex = Regex("""mega\.(?:nz|co\.nz)/#!([A-Za-z0-9_-]{8})!([A-Za-z0-9_-]{43,})""")
+    private val tokenRegex = Regex("[A-Za-z0-9_-]+")
     private val attrPrefix = "MEGA"
 
     fun parse(url: String): Pair<String, String>? {
-        (legacyRegex.find(url) ?: modernRegex.find(url))?.let { match ->
-            return match.groupValues[1] to match.groupValues[2]
+        val tail = when {
+            url.contains("mega.nz/") -> url.substringAfter("mega.nz/")
+            url.contains("mega.co.nz/") -> url.substringAfter("mega.co.nz/")
+            else -> return null
         }
-        return null
+        val tokens = tokenRegex.findAll(tail).map { it.value }.toList()
+        val fileId = tokens.firstOrNull { it.length == FILE_ID_LENGTH } ?: return null
+        val key = tokens.firstOrNull { it.length >= KEY_MIN_LENGTH && it != fileId } ?: return null
+        return fileId to key
     }
 
     fun handles(url: String): Boolean = url.contains("mega.nz/") || url.contains("mega.co.nz/")
@@ -101,6 +105,9 @@ object Mega {
         return Triple(aesKey, nonce, metaMac)
     }
 
+    private const val FILE_ID_LENGTH = 8
+    private const val KEY_MIN_LENGTH = 43
+
     private fun decodeKey(value: String): ByteArray? = runCatching {
         val normalized = value.replace('-', '+').replace('_', '/')
         val padded = normalized + "=".repeat((4 - normalized.length % 4) % 4)
@@ -110,13 +117,13 @@ object Mega {
     private fun attrName(at: String, aesKey: ByteArray): String? = runCatching {
         if (at.isEmpty()) return null
         val raw = decodeKey(at) ?: return null
-        val cipher = javax.crypto.Cipher.getInstance("AES/CBC/PKCS5Padding")
+        val cipher = javax.crypto.Cipher.getInstance("AES/CBC/NoPadding")
         cipher.init(
             javax.crypto.Cipher.DECRYPT_MODE,
             javax.crypto.spec.SecretKeySpec(aesKey, "AES"),
             javax.crypto.spec.IvParameterSpec(ByteArray(16))
         )
-        val plain = String(cipher.doFinal(raw), Charsets.UTF_8)
+        val plain = String(cipher.doFinal(raw), Charsets.UTF_8).trim('\u0000', ' ')
         val json = plain.substringAfter(attrPrefix, plain).trim()
         JSONObject(json).optString("n").takeIf { it.isNotEmpty() }
     }.getOrNull()
