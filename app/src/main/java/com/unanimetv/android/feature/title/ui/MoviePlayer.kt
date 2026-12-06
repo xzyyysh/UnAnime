@@ -131,7 +131,6 @@ fun MoviePlayerSurface(
         selectedLanguage = playback.uiState.selectedLanguage,
         isLoading = playback.uiState.isLoading,
         resolvingUrl = playback.uiState.resolvingUrl,
-        backdropUrl = playback.uiState.image,
         started = playback.started,
         fullscreenActive = playback.fullscreen,
         title = playback.uiState.title,
