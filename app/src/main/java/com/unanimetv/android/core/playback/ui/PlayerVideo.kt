@@ -171,6 +171,7 @@ fun PlayerVideo(
             },
             update = { view ->
                 if (view.player != player) view.player = player
+                view.keepScreenOn = playing
             },
             onRelease = { view ->
                 view.player = null

@@ -30,6 +30,7 @@ class PlaybackService : MediaSessionService() {
             .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
             .setEnableDecoderFallback(true)
         )
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(15_000L)
             .setSeekForwardIncrementMs(15_000L)
             .setMediaSourceFactory(DefaultMediaSourceFactory(CurrentStream.dataSourceFactory(this)))
