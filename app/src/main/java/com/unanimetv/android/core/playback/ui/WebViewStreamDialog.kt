@@ -82,9 +82,7 @@ fun WebViewStreamDialog(
 ) {
     var captured by remember { mutableStateOf(false) }
     var overlayVisible by remember(url) { mutableStateOf(true) }
-    var inlineMode by remember(url) {
-        mutableStateOf(url.contains("mega.nz") || url.contains("mega.co.nz"))
-    }
+    var inlineMode by remember(url) { mutableStateOf(false) }
     var webviewRef by remember { mutableStateOf<WebView?>(null) }
     val startedAt = remember(url) { System.currentTimeMillis() }
     val startHost = remember(url) { Uri.parse(url).host.orEmpty() }

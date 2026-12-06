@@ -24,7 +24,9 @@ object StreamResolvers {
         "ryderjet.com" to { url -> Streamwish.resolve(url) },
         "streamwish.com" to { url -> Streamwish.resolve(url) },
         "streamwish.to" to { url -> Streamwish.resolve(url) },
-        "swhoi.com" to { url -> Streamwish.resolve(url) }
+        "swhoi.com" to { url -> Streamwish.resolve(url) },
+        "mega.nz" to { url -> Mega.resolve(url) },
+        "mega.co.nz" to { url -> Mega.resolve(url) }
     )
 
     private val resolverPatterns: List<Pair<Regex, suspend (String) -> StreamInfo>> = listOf(
@@ -46,15 +48,12 @@ object StreamResolvers {
         "loritrainingstate.com",
         "lplaygo.com",
         "filelions.top",
-        "streamwish.top",
-        "mega.nz",
-        "mega.co.nz"
+        "streamwish.top"
     )
 
     private val webviewPatterns = listOf(
         Regex("filelion|vidhide|earnvids", RegexOption.IGNORE_CASE),
-        Regex("streamwish|swhoi|swoons", RegexOption.IGNORE_CASE),
-        Regex("mega\\.(nz|co\\.nz)", RegexOption.IGNORE_CASE)
+        Regex("streamwish|swhoi|swoons", RegexOption.IGNORE_CASE)
     )
 
     private val skippedHosts: Map<String, String> = mapOf(

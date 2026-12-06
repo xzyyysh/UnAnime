@@ -9,5 +9,6 @@ data class StreamInfo(
     val host: String,
     val videoId: String?,
     val qualities: List<StreamQuality>,
-    val referer: String? = null
+    val referer: String? = null,
+    val mega: MegaStream? = null
 )

@@ -181,6 +181,7 @@ private fun EpisodeContent(
         }
         val wasPlaying = c.isPlaying
         CurrentStream.referer = stream?.referer
+        CurrentStream.mega = stream?.mega
         CurrentStream.currentUrl = qualityUrl
         val builder = MediaItem.Builder().setUri(qualityUrl)
         if (qualityUrl.contains(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8)

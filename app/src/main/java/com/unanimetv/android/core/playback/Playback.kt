@@ -22,6 +22,9 @@ object CurrentStream {
     var referer: String? = null
 
     @Volatile
+    var mega: com.notanime.es.extractor.MegaStream? = null
+
+    @Volatile
     var currentUrl: String? = null
 
     private const val CACHE_MAX_BYTES = 2L * 1024 * 1024 * 1024
@@ -117,9 +120,10 @@ object CurrentStream {
         val upstreamFactory = OkHttpDataSource.Factory(client)
             .setUserAgent(PLAYER_UA)
             .setDefaultRequestProperties(headers)
+        val megaSource = MegaDataSource(upstreamFactory.createDataSource()) { mega }
         CacheDataSource(
             streamCache(context),
-            upstreamFactory.createDataSource(),
+            megaSource,
             androidx.media3.datasource.FileDataSource(),
             androidx.media3.datasource.cache.CacheDataSink.Factory()
                 .setCache(streamCache(context))
