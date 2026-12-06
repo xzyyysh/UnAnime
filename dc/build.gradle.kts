@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.library)
 }
 
-val sdkAar = file("libs/discord_partner_sdk.aar")
+val sdkAar = file("libs/m2/com/discord/discord_partner_sdk/1.0/discord_partner_sdk-1.0.aar")
 val hasSdk = sdkAar.exists()
 
 android {
@@ -43,6 +43,6 @@ android {
 }
 
 dependencies {
-    if (hasSdk) implementation(files("libs/discord_partner_sdk.aar"))
+    if (hasSdk) implementation("com.discord:discord_partner_sdk:1.0")
     implementation(libs.kotlinx.coroutines.core)
 }
