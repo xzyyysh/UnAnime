@@ -74,6 +74,7 @@ object StreamResolvers {
 
     fun resolverFor(url: String): (suspend (String) -> StreamInfo)? {
         val host = hostOf(url) ?: return null
+        if (CdnPlay.matches(url)) return { target -> CdnPlay.resolve(target) }
         resolvers[host]?.let { return it }
         resolverPatterns.firstOrNull { it.first.containsMatchIn(host) }?.let { return it.second }
         if (host in webviewHosts) return { target -> WebViewStream.resolve(target) }
