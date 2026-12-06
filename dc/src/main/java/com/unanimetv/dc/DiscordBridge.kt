@@ -3,7 +3,10 @@ package com.unanimetv.dc
 internal object DiscordBridge {
 
     val available: Boolean by lazy {
-        runCatching { System.loadLibrary("dcbridge") }.isSuccess
+        runCatching { System.loadLibrary("dcbridge") }
+            .onSuccess { DcLog.d("bridge library loaded") }
+            .onFailure { DcLog.e("bridge library failed to load", it) }
+            .isSuccess
     }
 
     external fun nativeInit(clientId: Long): Boolean

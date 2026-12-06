@@ -47,6 +47,7 @@ object DiscordPresence {
         if (!isEnabled || initialized) return
         if (!DiscordBridge.available) return
         initialized = DiscordBridge.nativeInit(CLIENT_ID)
+        DcLog.d("init clientId=$CLIENT_ID started=$initialized")
     }
 
     suspend fun enable(context: Context) {
@@ -55,6 +56,7 @@ object DiscordPresence {
             throw DiscordSessionException("Discord no está disponible en este dispositivo")
         }
         val started = withContext(Dispatchers.IO) { DiscordBridge.nativeInit(CLIENT_ID) }
+        DcLog.d("enable started=$started")
         if (!started) throw DiscordSessionException("No se pudo conectar con Discord")
         initialized = true
         val ready = withContext(Dispatchers.IO) {
@@ -76,15 +78,20 @@ object DiscordPresence {
     fun disable(context: Context) {
         ensurePrefs(context)
         prefs?.edit()?.putBoolean(KEY_ENABLED, false)?.apply()
+        DcLog.d("disable")
         shutdown()
     }
 
-    fun hasSession(): Boolean = initialized && DiscordBridge.available &&
-        DiscordBridge.nativeIsAuthenticated()
+    fun hasSession(): Boolean {
+        val session = initialized && DiscordBridge.available && DiscordBridge.nativeIsAuthenticated()
+        DcLog.d("hasSession=$session")
+        return session
+    }
 
     fun setScreen(label: String?) {
         if (screenLabel == label) return
         screenLabel = label
+        DcLog.d("screen=$label")
         if (initialized && mode == Mode.BROWSING) sendBrowsing()
     }
 
@@ -116,6 +123,7 @@ object DiscordPresence {
                 browsingStartMs, 0L
             )
             mode = Mode.BROWSING
+            DcLog.d("presence browsing screen=$screenLabel")
         }
     }
 
@@ -137,6 +145,7 @@ object DiscordPresence {
                 startMs, endMs
             )
             mode = Mode.WATCHING
+            DcLog.d("presence watching details=$details state=$state")
         }
     }
 
@@ -145,6 +154,7 @@ object DiscordPresence {
         val wasWatching = mode == Mode.WATCHING
         runCatching {
             DiscordBridge.nativeClearPresence()
+            DcLog.d("presence cleared (wasWatching=$wasWatching)")
             mode = Mode.NONE
             if (wasWatching) {
                 browsingStartMs = 0L
@@ -158,6 +168,7 @@ object DiscordPresence {
         initialized = false
         mode = Mode.NONE
         browsingStartMs = 0L
+        DcLog.d("shutdown")
         runCatching { DiscordBridge.nativeShutdown() }
     }
 

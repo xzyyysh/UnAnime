@@ -6,9 +6,14 @@
 #include <optional>
 #include <string>
 #include <thread>
+#include <android/log.h>
 
 #define DISCORDPP_IMPLEMENTATION
 #include "discordpp.h"
+
+#define DC_LOG_TAG "UnAnime"
+#define DC_LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, DC_LOG_TAG, "[discord] " __VA_ARGS__)
+#define DC_LOGW(...) __android_log_print(ANDROID_LOG_WARN, DC_LOG_TAG, "[discord] " __VA_ARGS__)
 
 namespace {
 
@@ -44,17 +49,27 @@ void stopLoop() {
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_unanimetv_dc_DiscordBridge_nativeInit(JNIEnv* env, jobject, jlong clientId) {
-    if (clientId <= 0) return JNI_FALSE;
+    if (clientId <= 0) {
+        DC_LOGW("nativeInit invalid clientId=%lld", static_cast<long long>(clientId));
+        return JNI_FALSE;
+    }
     std::lock_guard<std::mutex> lock(gMutex);
-    if (gClient) return JNI_TRUE;
+    if (gClient) {
+        DC_LOGD("nativeInit already initialized");
+        return JNI_TRUE;
+    }
     auto client = std::make_shared<discordpp::Client>();
     client->SetApplicationId(static_cast<uint64_t>(clientId));
     client->SetStatusChangedCallback([](discordpp::Client::Status status,
                                         discordpp::Client::Error error,
-                                        int errorDetail) {});
+                                        int errorDetail) {
+        DC_LOGD("status=%d error=%d detail=%d",
+                static_cast<int>(status), static_cast<int>(error), errorDetail);
+    });
     client->Connect();
     gClient = client;
     startLoop();
+    DC_LOGD("nativeInit clientId=%lld connecting", static_cast<long long>(clientId));
     return JNI_TRUE;
 }
 
@@ -68,7 +83,10 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
     jlong startMs, jlong endMs
 ) {
     std::lock_guard<std::mutex> lock(gMutex);
-    if (!gClient) return;
+    if (!gClient) {
+        DC_LOGW("updatePresence skipped: client not initialized");
+        return;
+    }
     discordpp::Activity activity{};
     activity.SetType(discordpp::ActivityTypes::Watching);
     if (auto nameStr = toStr(env, name)) activity.SetName(*nameStr);
@@ -92,21 +110,32 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
             activity.AddButton(button);
         }
     }
-    gClient->UpdateRichPresence(activity, [](discordpp::ClientResult result) {});
+    gClient->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
+        if (result.Successful()) {
+            DC_LOGD("presence updated");
+        } else {
+            DC_LOGW("presence failed type=%d error=%s",
+                    static_cast<int>(result.Type()), result.Error().c_str());
+        }
+    });
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_unanimetv_dc_DiscordBridge_nativeIsAuthenticated(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gMutex);
     if (!gClient) return JNI_FALSE;
-    if (gClient->GetStatus() != discordpp::Client::Status::Ready) return JNI_FALSE;
-    return gClient->GetCurrentUserV2().has_value() ? JNI_TRUE : JNI_FALSE;
+    const auto status = static_cast<int>(gClient->GetStatus());
+    const bool ready = gClient->GetStatus() == discordpp::Client::Status::Ready;
+    const bool user = ready && gClient->GetCurrentUserV2().has_value();
+    DC_LOGD("isAuthenticated status=%d ready=%d user=%d", status, ready ? 1 : 0, user ? 1 : 0);
+    return user ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_com_unanimetv_dc_DiscordBridge_nativeClearPresence(JNIEnv*, jobject) {
     std::lock_guard<std::mutex> lock(gMutex);
     if (!gClient) return;
+    DC_LOGD("clear presence");
     gClient->ClearRichPresence();
 }
 
@@ -115,6 +144,7 @@ Java_com_unanimetv_dc_DiscordBridge_nativeShutdown(JNIEnv*, jobject) {
     stopLoop();
     std::lock_guard<std::mutex> lock(gMutex);
     if (!gClient) return;
+    DC_LOGD("shutdown");
     gClient->Disconnect();
     gClient.reset();
 }
