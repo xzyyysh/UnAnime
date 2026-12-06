@@ -188,7 +188,56 @@ private fun DiscordCard() {
                     }
                 )
             }
+            if (enabled) {
+                DiscordButtonRow(
+                    title = "Botón Get UnAnime",
+                    subtitle = "Muestra el botón con el enlace de descarga",
+                    checked = sourceButton,
+                    onCheckedChange = { value ->
+                        sourceButton = value
+                        DiscordPresence.setSourceButton(context, value)
+                    }
+                )
+                DiscordButtonRow(
+                    title = "Botón Ver Episodio / Película",
+                    subtitle = "Abre el episodio o película que estás viendo",
+                    checked = episodeButton,
+                    onCheckedChange = { value ->
+                        episodeButton = value
+                        DiscordPresence.setEpisodeButton(context, value)
+                    }
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun DiscordButtonRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = Spacing.xs)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
