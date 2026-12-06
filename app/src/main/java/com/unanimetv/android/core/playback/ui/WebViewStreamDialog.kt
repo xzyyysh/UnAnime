@@ -82,6 +82,9 @@ fun WebViewStreamDialog(
 ) {
     var captured by remember { mutableStateOf(false) }
     var overlayVisible by remember(url) { mutableStateOf(true) }
+    var inlineMode by remember(url) {
+        mutableStateOf(url.contains("mega.nz") || url.contains("mega.co.nz"))
+    }
     var webviewRef by remember { mutableStateOf<WebView?>(null) }
     val startedAt = remember(url) { System.currentTimeMillis() }
     val startHost = remember(url) { Uri.parse(url).host.orEmpty() }
@@ -92,9 +95,10 @@ fun WebViewStreamDialog(
         overlayVisible = false
     }
 
-    LaunchedEffect(url) {
+    LaunchedEffect(url, inlineMode) {
+        if (inlineMode) return@LaunchedEffect
         delay(TIMEOUT_MS)
-        onTimeout()
+        if (!inlineMode) onTimeout()
     }
 
     LaunchedEffect(url, webviewRef) {
@@ -127,6 +131,18 @@ fun WebViewStreamDialog(
                 val duration = payload.optDouble("duration").toFloat()
                 val pageText = payload.optString("text")
                 val elapsed = System.currentTimeMillis() - startedAt
+                val blobPlaying = src.startsWith("blob:") && duration > 0f
+                if (blobPlaying) {
+                    if (!inlineMode) {
+                        com.notanime.es.util.UnAnimeLog.d(
+                            "webview-stream",
+                            "inline playback detected host=$pageHost duration=$duration"
+                        )
+                    }
+                    inlineMode = true
+                    overlayVisible = false
+                    return@evaluateJavascript
+                }
                 val pageError = com.notanime.es.extractor.StreamErrors.reasonFrom(pageText)
                 if (!captured && pageError != null) {
                     captured = true
@@ -191,7 +207,7 @@ fun WebViewStreamDialog(
                                     request: WebResourceRequest,
                                     error: WebResourceError
                                 ) {
-                                    if (!request.isForMainFrame || captured) return
+                                    if (!request.isForMainFrame || captured || inlineMode) return
                                     captured = true
                                     onError(
                                         if (error.errorCode == WebViewClient.ERROR_HOST_LOOKUP) {
@@ -260,7 +276,7 @@ fun WebViewStreamDialog(
                     .padding(top = Spacing.xs)
                     .align(Alignment.End)
             ) {
-                Text(text = "Cancelar")
+                Text(text = if (inlineMode) "Cerrar" else "Cancelar")
             }
         }
     }

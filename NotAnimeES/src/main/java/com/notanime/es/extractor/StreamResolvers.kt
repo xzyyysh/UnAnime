@@ -46,18 +46,20 @@ object StreamResolvers {
         "loritrainingstate.com",
         "lplaygo.com",
         "filelions.top",
-        "streamwish.top"
+        "streamwish.top",
+        "mega.nz",
+        "mega.co.nz"
     )
 
     private val webviewPatterns = listOf(
         Regex("filelion|vidhide|earnvids", RegexOption.IGNORE_CASE),
-        Regex("streamwish|swhoi|swoons", RegexOption.IGNORE_CASE)
+        Regex("streamwish|swhoi|swoons", RegexOption.IGNORE_CASE),
+        Regex("mega\\.(nz|co\\.nz)", RegexOption.IGNORE_CASE)
     )
 
     private val skippedHosts: Map<String, String> = mapOf(
         "mxdrop.sx" to "captcha-gate",
         "mixdrop.top" to "captcha-gate",
-        "mega.nz" to "Mega no soportado",
         "vixeo.io" to "host-down-522",
         "playmate.to" to "host-down-525"
     )
