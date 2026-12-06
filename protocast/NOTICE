@@ -1,0 +1,26 @@
+protocast
+==================
+
+Unofficial, independent implementation of the local casting protocol used by the Web Video
+Caster app, written from observed network behaviour for interoperability and educational purposes.
+
+Not affiliated with, endorsed by, or supported by Instant Bits Inc. or the Web Video Caster
+project. Product names and logos are trademarks of their respective owners and are used here only
+to describe interoperability.
+
+Third party material
+--------------------
+
+core/src/main/resources/receiver/ contains the web receiver page shipped with the Web Video Caster
+app (html, css, video.js builds, images). It is served unmodified so that official receivers can
+talk to this library. It remains the copyright of its owner, is not relicensed by the MIT license
+of this project, and should not be redistributed separately.
+
+Not included
+------------
+
+* No code from the original application is included; everything here was written from the
+  protocol's observable behaviour.
+* The wildcard TLS domain used by the original app and the private key shipped inside it are not
+  used or redistributed.
+* No proprietary binaries (native remuxers, keystores) are included.
