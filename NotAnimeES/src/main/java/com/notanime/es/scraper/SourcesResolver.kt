@@ -140,6 +140,10 @@ object SourcesResolver {
             }
         } catch (e: WebViewRequiredException) {
             throw e
+        } catch (e: com.notanime.es.extractor.StreamUnavailableException) {
+            host?.let { hostErrors[it] = e.reason }
+            UnAnimeLog.d("sources", "${server.name} ($host) unavailable: ${e.reason}")
+            base.copy(error = e.reason)
         } catch (e: Exception) {
             val probed = StreamErrors.probe(server.url)
             val message = probed ?: e.message ?: e.toString()
