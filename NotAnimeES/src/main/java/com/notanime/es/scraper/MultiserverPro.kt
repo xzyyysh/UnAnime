@@ -34,6 +34,12 @@ object MultiserverPro {
         return servers
     }
 
+    fun bannerOf(html: String): String? {
+        val direct = Regex(""""bg"\s*:\s*"([^"]+)"""").find(html)?.groupValues?.get(1)
+        if (direct != null) return direct
+        return configOf(Jsoup.parse(html))?.optString("bg")?.takeIf { it.startsWith("http") }
+    }
+
     private fun configOf(doc: Document): JSONObject? {
         val raw = doc.selectFirst("script#msp-data")?.data()?.takeIf { it.isNotBlank() } ?: return null
         return runCatching { JSONObject(raw) }.getOrNull()

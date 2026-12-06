@@ -128,7 +128,6 @@ object EpisodeScraper {
         val seasonEpisodes = TitleScraper.parseSeasonBoxes(doc)
         val gallery = parseGallery(doc)
         val ogImage = doc.selectFirst("meta[property=og:image]")?.attr("content")?.trim()?.takeIf { it.isNotEmpty() }
-        val image = ogImage ?: gallery.firstOrNull()?.full
         val posterImg = doc.selectFirst(".sheader .poster img")
         val poster = if (posterImg != null) {
             val src = if (posterImg.hasAttr("data-src")) posterImg.attr("data-src") else posterImg.attr("src")
@@ -149,6 +148,7 @@ object EpisodeScraper {
         val embeds = loadEmbeds(fetcher, postId, type, servers, nonce, episodeUrl)
         val embedUrl = embeds.url
         val embedServers = embeds.servers
+        val image = embeds.banner ?: ogImage ?: gallery.firstOrNull()?.full
         return EpisodeData(
             postId, type, servers, nav, seasonEpisodes, embedUrl, embedServers,
             image, poster, title, animeTitle, season, episode, gallery
@@ -170,6 +170,7 @@ object EpisodeScraper {
         val numes = servers.map { it.nume }.ifEmpty { listOf(1) }
         val collected = mutableListOf<EmbedServer>()
         var firstEmbed: String? = null
+        var banner: String? = null
         for (nume in numes) {
             val body = mapOf(
                 "action" to "doo_player_ajax",
@@ -195,12 +196,19 @@ object EpisodeScraper {
                 UnAnimeLog.w("episode", "embed load failed: $embedUrl")
                 continue
             }
+            if (banner == null) {
+                banner = MultiserverPro.bannerOf(embedHtml)?.takeIf { it.startsWith("http") }
+            }
             collected.addAll(parseEmbed(embedHtml))
         }
         val unique = collected.distinctBy { it.url }
-        UnAnimeLog.d("episode", "embed=$firstEmbed servers=${unique.size}")
-        return Embeds(firstEmbed, unique)
+        UnAnimeLog.d("episode", "embed=$firstEmbed servers=${unique.size} banner=${banner != null}")
+        return Embeds(firstEmbed, unique, banner)
     }
 
-    private data class Embeds(val url: String?, val servers: List<EmbedServer>)
+    private data class Embeds(
+        val url: String?,
+        val servers: List<EmbedServer>,
+        val banner: String? = null
+    )
 }
