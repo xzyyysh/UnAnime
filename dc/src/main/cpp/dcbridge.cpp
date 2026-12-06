@@ -95,8 +95,10 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
     discordpp::Activity activity{};
     activity.SetType(discordpp::ActivityTypes::Watching);
     if (auto nameStr = toStr(env, name)) activity.SetName(*nameStr);
-    if (auto detailsStr = toStr(env, details)) activity.SetDetails(*detailsStr);
-    if (auto stateStr = toStr(env, state)) activity.SetState(*stateStr);
+    const auto detailsValue = toStr(env, details).value_or("");
+    const auto stateValue = toStr(env, state).value_or("");
+    if (!detailsValue.empty()) activity.SetDetails(detailsValue);
+    if (!stateValue.empty()) activity.SetState(stateValue);
     discordpp::ActivityTimestamps timestamps{};
     if (startMs > 0) timestamps.SetStart(static_cast<uint64_t>(startMs));
     if (endMs > 0) timestamps.SetEnd(static_cast<uint64_t>(endMs));
@@ -107,12 +109,15 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
     if (auto smallImageStr = toStr(env, smallImage)) assets.SetSmallImage(*smallImageStr);
     if (auto smallTextStr = toStr(env, smallText)) assets.SetSmallText(*smallTextStr);
     activity.SetAssets(assets);
+    int buttonCount = 0;
     if (auto labelStr = toStr(env, buttonLabel)) {
         if (auto urlStr = toStr(env, buttonUrl)) {
             discordpp::ActivityButton button;
             button.SetLabel(*labelStr);
             button.SetUrl(*urlStr);
             activity.AddButton(button);
+            ++buttonCount;
+            DC_LOGD("button1 label=%s url=%s", labelStr->c_str(), urlStr->c_str());
         }
     }
     if (auto labelStr = toStr(env, button2Label)) {
@@ -121,8 +126,13 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
             button.SetLabel(*labelStr);
             button.SetUrl(*urlStr);
             activity.AddButton(button);
+            ++buttonCount;
+            DC_LOGD("button2 label=%s url=%s", labelStr->c_str(), urlStr->c_str());
         }
     }
+    DC_LOGD("updatePresence details=%s state=%s buttons=%d",
+            detailsValue.empty() ? "-" : detailsValue.c_str(),
+            stateValue.empty() ? "-" : stateValue.c_str(), buttonCount);
     gClient->UpdateRichPresence(activity, [](discordpp::ClientResult result) {
         gPresenceOk = result.Successful();
         if (result.Successful()) {
