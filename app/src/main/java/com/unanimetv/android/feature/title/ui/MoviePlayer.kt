@@ -105,6 +105,8 @@ fun rememberMoviePlayback(
                     putString(DiscordPresence.KEY_TITLE, title)
                     putString(DiscordPresence.KEY_STATE, "Película")
                     putString(DiscordPresence.KEY_POSTER, posterUrl?.let(TitleScraper::tmdbImageUrl))
+                    putString(DiscordPresence.KEY_URL, url)
+                    putString(DiscordPresence.KEY_URL_LABEL, DiscordPresence.MOVIE_BUTTON_LABEL)
                 })
                 .build()
         )

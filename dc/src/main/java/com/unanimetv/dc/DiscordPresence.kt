@@ -20,8 +20,10 @@ object DiscordPresence {
     const val KEY_STATE = "dc_state"
     const val KEY_POSTER = "dc_poster"
     const val KEY_URL = "dc_url"
+    const val KEY_URL_LABEL = "dc_url_label"
     const val BUTTON_LABEL = "Get UnAnime"
     const val WATCH_BUTTON_LABEL = "Ver Episodio"
+    const val MOVIE_BUTTON_LABEL = "Ver Película"
     const val SOURCE_URL = "https://github.com/xzyyysh/UnAnime/releases/latest"
 
     private const val PREFS_NAME = "unanime_discord"
@@ -47,6 +49,7 @@ object DiscordPresence {
     @Volatile private var lastWatchingStart = 0L
     @Volatile private var lastWatchingEnd = 0L
     @Volatile private var lastWatchingUrl: String? = null
+    @Volatile private var lastWatchingLabel: String = WATCH_BUTTON_LABEL
 
     val isEnabled: Boolean
         get() = prefs?.getBoolean(KEY_ENABLED, false) ?: false
@@ -85,7 +88,8 @@ object DiscordPresence {
                 largeText = lastWatchingText,
                 startMs = lastWatchingStart,
                 endMs = lastWatchingEnd,
-                episodeUrl = lastWatchingUrl
+                episodeUrl = lastWatchingUrl,
+                linkLabel = lastWatchingLabel
             )
             Mode.NONE -> Unit
         }
@@ -189,7 +193,8 @@ object DiscordPresence {
         largeText: String? = null,
         startMs: Long = 0L,
         endMs: Long = 0L,
-        episodeUrl: String? = null
+        episodeUrl: String? = null,
+        linkLabel: String = WATCH_BUTTON_LABEL
     ) {
         if (!initialized) return
         val episode = episodeUrl?.takeIf { it.startsWith("http") }
@@ -201,13 +206,14 @@ object DiscordPresence {
         lastWatchingStart = startMs
         lastWatchingEnd = endMs
         lastWatchingUrl = episode
+        lastWatchingLabel = linkLabel
         runCatching {
             DiscordBridge.nativeUpdatePresence(
                 name?.takeIf { it.isNotBlank() },
                 details, state, largeImage, largeText, null, null,
                 if (sourceButtonEnabled) BUTTON_LABEL else null,
                 if (sourceButtonEnabled) SOURCE_URL else null,
-                if (episode != null && episodeButtonEnabled) WATCH_BUTTON_LABEL else null,
+                if (episode != null && episodeButtonEnabled) linkLabel else null,
                 if (episodeButtonEnabled) episode else null,
                 startMs, endMs
             )

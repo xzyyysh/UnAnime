@@ -114,6 +114,8 @@ class PlaybackService : MediaSessionService() {
         val artwork = extras?.getString(DiscordPresence.KEY_POSTER)
             ?.takeIf { it.isNotBlank() } ?: meta.artworkUri?.toString()
         val episodeUrl = extras?.getString(DiscordPresence.KEY_URL)?.takeIf { it.isNotBlank() }
+        val linkLabel = extras?.getString(DiscordPresence.KEY_URL_LABEL)
+            ?.takeIf { it.isNotBlank() } ?: DiscordPresence.WATCH_BUTTON_LABEL
         DiscordPresence.watching(
             name = DiscordPresence.APP_NAME,
             details = details,
@@ -122,7 +124,8 @@ class PlaybackService : MediaSessionService() {
             largeText = details,
             startMs = startMs,
             endMs = endMs,
-            episodeUrl = episodeUrl
+            episodeUrl = episodeUrl,
+            linkLabel = linkLabel
         )
     }
 
