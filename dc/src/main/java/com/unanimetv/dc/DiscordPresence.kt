@@ -19,7 +19,9 @@ object DiscordPresence {
     const val KEY_TITLE = "dc_title"
     const val KEY_STATE = "dc_state"
     const val KEY_POSTER = "dc_poster"
+    const val KEY_URL = "dc_url"
     const val BUTTON_LABEL = "Get UnAnime"
+    const val WATCH_BUTTON_LABEL = "Ver Episodio"
     const val SOURCE_URL = "https://github.com/xzyyysh/UnAnime/releases/latest"
 
     private const val PREFS_NAME = "unanime_discord"
@@ -122,7 +124,7 @@ object DiscordPresence {
             DiscordBridge.nativeUpdatePresence(
                 APP_NAME, BROWSING_DETAILS, screenLabel,
                 BROWSING_IMAGE, null, null, null,
-                BUTTON_LABEL, SOURCE_URL,
+                BUTTON_LABEL, SOURCE_URL, null, null,
                 browsingStartMs, 0L
             )
             mode = Mode.BROWSING
@@ -137,18 +139,21 @@ object DiscordPresence {
         largeImage: String? = null,
         largeText: String? = null,
         startMs: Long = 0L,
-        endMs: Long = 0L
+        endMs: Long = 0L,
+        episodeUrl: String? = null
     ) {
         if (!initialized) return
+        val episode = episodeUrl?.takeIf { it.startsWith("http") }
         runCatching {
             DiscordBridge.nativeUpdatePresence(
                 name?.takeIf { it.isNotBlank() },
                 details, state, largeImage, largeText, null, null,
                 BUTTON_LABEL, SOURCE_URL,
+                if (episode != null) WATCH_BUTTON_LABEL else null, episode,
                 startMs, endMs
             )
             mode = Mode.WATCHING
-            DcLog.d("presence watching details=$details state=$state")
+            DcLog.d("presence watching details=$details state=$state episode=$episode")
         }
     }
 

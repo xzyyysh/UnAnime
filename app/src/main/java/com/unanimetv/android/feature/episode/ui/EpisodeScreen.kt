@@ -199,6 +199,7 @@ private fun EpisodeContent(
                     putString(DiscordPresence.KEY_TITLE, uiState.animeTitle ?: uiState.title)
                     putString(DiscordPresence.KEY_STATE, presenceState)
                     putString(DiscordPresence.KEY_POSTER, uiState.posterUrl ?: uiState.image)
+                    putString(DiscordPresence.KEY_URL, uiState.url)
                 })
                 .build()
         )

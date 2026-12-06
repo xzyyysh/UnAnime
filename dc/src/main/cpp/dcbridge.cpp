@@ -84,6 +84,7 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
     jstring largeImage, jstring largeText,
     jstring smallImage, jstring smallText,
     jstring buttonLabel, jstring buttonUrl,
+    jstring button2Label, jstring button2Url,
     jlong startMs, jlong endMs
 ) {
     std::lock_guard<std::mutex> lock(gMutex);
@@ -108,6 +109,14 @@ Java_com_unanimetv_dc_DiscordBridge_nativeUpdatePresence(
     activity.SetAssets(assets);
     if (auto labelStr = toStr(env, buttonLabel)) {
         if (auto urlStr = toStr(env, buttonUrl)) {
+            discordpp::ActivityButton button;
+            button.SetLabel(*labelStr);
+            button.SetUrl(*urlStr);
+            activity.AddButton(button);
+        }
+    }
+    if (auto labelStr = toStr(env, button2Label)) {
+        if (auto urlStr = toStr(env, button2Url)) {
             discordpp::ActivityButton button;
             button.SetLabel(*labelStr);
             button.SetUrl(*urlStr);

@@ -21,6 +21,8 @@ internal object DiscordBridge {
         smallText: String?,
         buttonLabel: String?,
         buttonUrl: String?,
+        button2Label: String?,
+        button2Url: String?,
         startMs: Long,
         endMs: Long
     )
