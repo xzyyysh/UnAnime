@@ -64,7 +64,8 @@ object StreamResolvers {
     )
 
     private val skippedHostPatterns: List<Pair<Regex, String>> = listOf(
-        Regex("mxdrop", RegexOption.IGNORE_CASE) to "captcha-gate"
+        Regex("mxdrop", RegexOption.IGNORE_CASE) to "captcha-gate",
+        Regex("hqq\\.(ac|tv|to|watch)", RegexOption.IGNORE_CASE) to "Host con anti-bot y popunder"
     )
 
     fun hostOf(url: String): String? = try {

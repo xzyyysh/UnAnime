@@ -65,6 +65,20 @@ private fun injectedGateResponse(url: String): android.webkit.WebResourceRespons
     }
 }
 
+private val AD_HOSTS = listOf(
+    "aliexpress", "alicdn", "amazon-adsystem", "doubleclick", "googlesyndication",
+    "googleadservices", "connatix", "imasdk", "taboola", "outbrain", "propellerads",
+    "popads", "adsterra", "hilltopads", "clickadu", "juicyads", "exoclick", "trafficjunky",
+    "onclickads", "adcash", "mgid", "revcontent", "zedo", "adnxs", "criteo", "rubiconproject",
+    "sharethrough", "bidgx", "iqm", "contextweb", "adform", "adscale", "turn.com", "fwmrm"
+)
+
+private fun isAdHost(host: String): Boolean {
+    if (host.isEmpty()) return false
+    val lower = host.lowercase()
+    return AD_HOSTS.any { lower.contains(it) }
+}
+
 private fun familyOf(host: String): String? = when {
     host.contains("filemoo", ignoreCase = true) || host.contains("n1mwq", ignoreCase = true) -> "filemoon"
     host.contains("dood", ignoreCase = true) || host.contains("playmogo", ignoreCase = true) -> "dood"
@@ -146,8 +160,13 @@ fun WebViewStreamDialog(
                     captured = true
                     onError(pageError)
                 } else if (!captured && src.startsWith("http") && !src.contains("blob:")) {
-                    captured = true
-                    onStream(src, null)
+                    val videoHost = runCatching { Uri.parse(src).host.orEmpty() }.getOrDefault("")
+                    if (isAdHost(videoHost)) {
+                        com.notanime.es.util.UnAnimeLog.w("webview-stream", "ad video ignored: $videoHost")
+                    } else {
+                        captured = true
+                        onStream(src, null)
+                    }
                 } else if (!captured && family == "filemoon" && src.isEmpty() && duration <= 0f && elapsed > 15_000) {
                     captured = true
                     onTimeout()
@@ -180,8 +199,15 @@ fun WebViewStreamDialog(
                                     view: WebView,
                                     request: WebResourceRequest
                                 ): Boolean {
-                                    if (request.isForMainFrame) return false
                                     val host = request.url.host.orEmpty()
+                                    if (isAdHost(host)) {
+                                        if (request.isForMainFrame && !captured) {
+                                            captured = true
+                                            onError("El servidor redirige a publicidad")
+                                        }
+                                        return true
+                                    }
+                                    if (request.isForMainFrame) return false
                                     return host != startHost &&
                                         host != pageHost &&
                                         familyOf(host) == null &&
@@ -229,7 +255,8 @@ fun WebViewStreamDialog(
                                         return injectedGateResponse(target)
                                     }
                                     val isMedia = !request.isForMainFrame &&
-                                        (target.contains(".m3u8") || target.contains(".mp4"))
+                                        (target.contains(".m3u8") || target.contains(".mp4")) &&
+                                        !isAdHost(request.url.host.orEmpty())
                                     val warmedUp = loadStartedAt == 0L ||
                                         System.currentTimeMillis() - loadStartedAt >= WARMUP_MS
                                     if (!captured && isMedia && warmedUp) {
