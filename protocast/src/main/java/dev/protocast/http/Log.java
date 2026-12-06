@@ -1,7 +1,5 @@
 package dev.protocast.http;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -10,7 +8,7 @@ public final class Log {
 
     public enum Level { DEBUG, INFO, WARN, ERROR }
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
+    private static final String ANDROID_TAG = "UnAnimeCast";
     private static volatile Level level = Level.INFO;
     private static final List<Consumer<String>> SINKS = new CopyOnWriteArrayList<>();
 
@@ -50,23 +48,27 @@ public final class Log {
         if (l.ordinal() < level.ordinal()) {
             return;
         }
-        String line = LocalTime.now().format(TIME) + " " + pad(l.name()) + " [" + tag + "] " + message;
-        if (error != null) {
-            line = line + " :: " + error.getClass().getSimpleName() + ": " + error.getMessage();
-        }
-        if (l == Level.ERROR) {
-            System.err.println(line);
-        } else {
-            System.out.println(line);
+        String line = "[" + tag + "] " + message;
+        switch (l) {
+            case DEBUG:
+                android.util.Log.d(ANDROID_TAG, line);
+                break;
+            case INFO:
+                android.util.Log.i(ANDROID_TAG, line);
+                break;
+            case WARN:
+                android.util.Log.w(ANDROID_TAG, line);
+                break;
+            case ERROR:
+                android.util.Log.e(ANDROID_TAG, line, error);
+                break;
+            default:
+                break;
         }
         for (Consumer<String> sink : SINKS) {
             try {
                 sink.accept(line);
             } catch (Exception ignored) { }
         }
-    }
-
-    private static String pad(String name) {
-        return (name + "     ").substring(0, 5);
     }
 }
