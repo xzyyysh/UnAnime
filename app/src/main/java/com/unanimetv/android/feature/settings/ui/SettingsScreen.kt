@@ -122,6 +122,8 @@ private fun DiscordCard() {
     val scope = rememberCoroutineScope()
     var enabled by remember { mutableStateOf(DiscordPresence.isEnabled) }
     var connecting by remember { mutableStateOf(false) }
+    var sourceButton by remember { mutableStateOf(DiscordPresence.sourceButtonEnabled) }
+    var episodeButton by remember { mutableStateOf(DiscordPresence.episodeButtonEnabled) }
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer

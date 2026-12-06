@@ -28,6 +28,8 @@ object DiscordPresence {
     private const val SESSION_ATTEMPTS = 30
     private const val SESSION_POLL_MS = 100L
     private const val KEY_ENABLED = "rpc_enabled"
+    private const val KEY_SHOW_SOURCE_BUTTON = "rpc_button_source"
+    private const val KEY_SHOW_EPISODE_BUTTON = "rpc_button_episode"
 
     private enum class Mode { NONE, BROWSING, WATCHING }
 
@@ -37,12 +39,57 @@ object DiscordPresence {
     @Volatile private var browsingStartMs = 0L
     @Volatile private var screenLabel: String? = null
     @Volatile private var activityResumed = false
+    @Volatile private var lastWatchingName: String? = null
+    @Volatile private var lastWatchingDetails: String? = null
+    @Volatile private var lastWatchingState: String? = null
+    @Volatile private var lastWatchingImage: String? = null
+    @Volatile private var lastWatchingText: String? = null
+    @Volatile private var lastWatchingStart = 0L
+    @Volatile private var lastWatchingEnd = 0L
+    @Volatile private var lastWatchingUrl: String? = null
 
     val isEnabled: Boolean
         get() = prefs?.getBoolean(KEY_ENABLED, false) ?: false
 
     val connected: Boolean
         get() = initialized
+
+    val sourceButtonEnabled: Boolean
+        get() = prefs?.getBoolean(KEY_SHOW_SOURCE_BUTTON, true) ?: true
+
+    val episodeButtonEnabled: Boolean
+        get() = prefs?.getBoolean(KEY_SHOW_EPISODE_BUTTON, true) ?: true
+
+    fun setSourceButton(context: Context, enabled: Boolean) {
+        ensurePrefs(context)
+        prefs?.edit()?.putBoolean(KEY_SHOW_SOURCE_BUTTON, enabled)?.apply()
+        DcLog.d("source button enabled=$enabled")
+        refresh()
+    }
+
+    fun setEpisodeButton(context: Context, enabled: Boolean) {
+        ensurePrefs(context)
+        prefs?.edit()?.putBoolean(KEY_SHOW_EPISODE_BUTTON, enabled)?.apply()
+        DcLog.d("episode button enabled=$enabled")
+        refresh()
+    }
+
+    private fun refresh() {
+        when (mode) {
+            Mode.BROWSING -> sendBrowsing()
+            Mode.WATCHING -> watching(
+                name = lastWatchingName,
+                details = lastWatchingDetails,
+                state = lastWatchingState,
+                largeImage = lastWatchingImage,
+                largeText = lastWatchingText,
+                startMs = lastWatchingStart,
+                endMs = lastWatchingEnd,
+                episodeUrl = lastWatchingUrl
+            )
+            Mode.NONE -> Unit
+        }
+    }
 
     fun init(context: Context) {
         ensurePrefs(context)
@@ -124,7 +171,9 @@ object DiscordPresence {
             DiscordBridge.nativeUpdatePresence(
                 APP_NAME, BROWSING_DETAILS, screenLabel,
                 BROWSING_IMAGE, null, null, null,
-                BUTTON_LABEL, SOURCE_URL, null, null,
+                if (sourceButtonEnabled) BUTTON_LABEL else null,
+                if (sourceButtonEnabled) SOURCE_URL else null,
+                null, null,
                 browsingStartMs, 0L
             )
             mode = Mode.BROWSING
@@ -144,12 +193,22 @@ object DiscordPresence {
     ) {
         if (!initialized) return
         val episode = episodeUrl?.takeIf { it.startsWith("http") }
+        lastWatchingName = name
+        lastWatchingDetails = details
+        lastWatchingState = state
+        lastWatchingImage = largeImage
+        lastWatchingText = largeText
+        lastWatchingStart = startMs
+        lastWatchingEnd = endMs
+        lastWatchingUrl = episode
         runCatching {
             DiscordBridge.nativeUpdatePresence(
                 name?.takeIf { it.isNotBlank() },
                 details, state, largeImage, largeText, null, null,
-                BUTTON_LABEL, SOURCE_URL,
-                if (episode != null) WATCH_BUTTON_LABEL else null, episode,
+                if (sourceButtonEnabled) BUTTON_LABEL else null,
+                if (sourceButtonEnabled) SOURCE_URL else null,
+                if (episode != null && episodeButtonEnabled) WATCH_BUTTON_LABEL else null,
+                if (episodeButtonEnabled) episode else null,
                 startMs, endMs
             )
             mode = Mode.WATCHING
