@@ -16,7 +16,6 @@ object DiscordPresence {
     const val APP_NAME = "UnAnime"
     const val BROWSING_DETAILS = "Navegando en la App."
     const val BROWSING_IMAGE = "1578935845178843249"
-    const val WATCHING_FALLBACK_IMAGE = "1578935845178843249"
     const val KEY_TITLE = "dc_title"
     const val KEY_STATE = "dc_state"
     const val KEY_POSTER = "dc_poster"
@@ -144,7 +143,7 @@ object DiscordPresence {
         runCatching {
             DiscordBridge.nativeUpdatePresence(
                 name?.takeIf { it.isNotBlank() },
-                details, state, largeImage ?: WATCHING_FALLBACK_IMAGE, largeText, null, null,
+                details, state, largeImage, largeText, null, null,
                 BUTTON_LABEL, SOURCE_URL,
                 startMs, endMs
             )
