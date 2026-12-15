@@ -221,22 +221,44 @@ object EpisodeScraper {
         body: Map<String, String>,
         nume: Int
     ): String? {
-        repeat(ATTEMPTS) { attempt ->
-            val result = runCatching {
-                withTimeoutOrNull(EMBED_TIMEOUT_MS) {
-                    fetcher.postForm("${NotAnimeConfig.originOf(episodeUrl)}/wp-admin/admin-ajax.php", body, episodeUrl)
+        for (root in ajaxRoots(episodeUrl)) {
+            repeat(ATTEMPTS) { attempt ->
+                val result = runCatching {
+                    withTimeoutOrNull(EMBED_TIMEOUT_MS) {
+                        fetcher.postForm("$root/wp-admin/admin-ajax.php", body, episodeUrl)
+                    }
                 }
+                result.getOrNull()?.let { return it }
+                val error = result.exceptionOrNull()
+                if (error is kotlinx.coroutines.CancellationException && !stillActive()) throw error
+                UnAnimeLog.w(
+                    "episode",
+                    "player ajax failed nume=$nume attempt=${attempt + 1} root=$root: ${error?.message ?: "timeout"}"
+                )
+                if (clientError(error)) break
+                if (attempt < ATTEMPTS - 1) delay(400)
             }
-            result.getOrNull()?.let { return it }
-            val error = result.exceptionOrNull()
-            if (error is kotlinx.coroutines.CancellationException && !stillActive()) throw error
-            UnAnimeLog.w(
-                "episode",
-                "player ajax failed nume=$nume attempt=${attempt + 1}: ${error?.message ?: "timeout"}"
-            )
-            if (attempt < ATTEMPTS - 1) delay(400)
         }
         return null
+    }
+
+    private fun clientError(error: Throwable?): Boolean {
+        val message = error?.message ?: return false
+        if (!message.startsWith("direct ")) return false
+        val code = message.removePrefix("direct ").takeWhile { it.isDigit() }.toIntOrNull() ?: return false
+        return code in 400..499
+    }
+
+    private fun ajaxRoots(episodeUrl: String): List<String> {
+        val root = runCatching {
+            val uri = java.net.URI(episodeUrl)
+            "${uri.scheme}://${uri.host}"
+        }.getOrNull()
+        val toggled = root?.let { value ->
+            val host = value.substringAfter("://")
+            if (host.startsWith("www.")) value.replace("://www.", "://") else "https://www.$host"
+        }
+        return listOfNotNull(root, toggled, NotAnimeConfig.originOf(episodeUrl)).distinct()
     }
 
     private data class Embeds(

@@ -119,6 +119,7 @@ object CronetHttp {
                             .filter { it.key.equals("set-cookie", ignoreCase = true) }
                             .map { it.value }
                         UnAnimeLog.d("net", "$method $url -> ${info.httpStatusCode} ($readCount reads, $readBytes bytes)")
+                        if (info.url != url) UnAnimeLog.w("net", "$method $url redirected to ${info.url}")
                         val body = decode(output)
                         if (body.contains('\u0000')) {
                             UnAnimeLog.w("net", "$url body contains ${body.count { it == '\u0000' }} null chars ($readCount reads, $readBytes bytes)")
