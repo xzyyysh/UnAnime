@@ -67,7 +67,6 @@ android {
 dependencies {
     implementation(project(":NotAnimeES"))
     implementation(project(":dc"))
-    implementation(project(":protocast"))
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.media3.exoplayer)
