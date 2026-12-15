@@ -184,7 +184,9 @@ private fun EpisodeContent(
         CurrentStream.mega = stream?.mega
         CurrentStream.currentUrl = qualityUrl
         val builder = MediaItem.Builder().setUri(qualityUrl)
-        if (qualityUrl.contains(".m3u8")) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        if (qualityUrl.contains(".m3u8") || qualityUrl.contains(".urlset")) {
+            builder.setMimeType(MimeTypes.APPLICATION_M3U8)
+        }
         val presenceState = if (uiState.seasonNumber != null && uiState.episodeNumber != null) {
             "Temporada ${uiState.seasonNumber}, Episodio ${uiState.episodeNumber}"
         } else {

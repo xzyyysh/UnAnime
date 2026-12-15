@@ -115,6 +115,9 @@ object CurrentStream {
         MediaTls.register(context)
         val headers = buildMap {
             referer?.let { put("Referer", it) }
+            put("sec-fetch-dest", "video")
+            put("sec-fetch-mode", "cors")
+            put("sec-fetch-site", "same-origin")
         }
         UnAnimeLog.d("player", "data source open url=${currentUrl ?: "-"} referer=${referer ?: "-"}")
         val upstreamFactory = OkHttpDataSource.Factory(client)

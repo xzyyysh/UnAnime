@@ -26,7 +26,19 @@ object StreamResolvers {
         "streamwish.to" to { url -> Streamwish.resolve(url) },
         "swhoi.com" to { url -> Streamwish.resolve(url) },
         "mega.nz" to { url -> Mega.resolve(url) },
-        "mega.co.nz" to { url -> Mega.resolve(url) }
+        "mega.co.nz" to { url -> Mega.resolve(url) },
+        "player.zilla-networks.com" to { url -> Zilla.resolve(url) },
+        "voe.sx" to { url -> Voe.resolve(url) },
+        "byselapuix.com" to { url -> Byse.resolve(url) },
+        "bysewihe.com" to { url -> Byse.resolve(url) },
+        "byseraguci.com" to { url -> Byse.resolve(url) },
+        "lplaygo.com" to { url -> Lulustream.resolve(url) },
+        "luplaylu.com" to { url -> Lulustream.resolve(url) },
+        "lulustream.com" to { url -> Lulustream.resolve(url) },
+        "lulustream.co" to { url -> Lulustream.resolve(url) },
+        "allisonargueworker.com" to { url -> Voe.resolve(url) },
+        "juliaeachsomeone.com" to { url -> Voe.resolve(url) },
+        "loritrainingstate.com" to { url -> Voe.resolve(url) }
     )
 
     private val resolverPatterns: List<Pair<Regex, suspend (String) -> StreamInfo>> = listOf(
@@ -34,19 +46,19 @@ object StreamResolvers {
         Regex("ghbrisk|ryderjet|streamwish|swhoi|swoons|streamhg", RegexOption.IGNORE_CASE) to
             { url -> Streamwish.resolve(url) },
         Regex("filemoo", RegexOption.IGNORE_CASE) to { url -> WebViewStream.resolve(url) },
-        Regex("dood", RegexOption.IGNORE_CASE) to { url -> WebViewStream.resolve(url) }
+        Regex("dood", RegexOption.IGNORE_CASE) to { url -> WebViewStream.resolve(url) },
+        Regex("voe\\.(sx|re|st)|allisonargueworker|juliaeachsomeone|loritrainingstate", RegexOption.IGNORE_CASE) to
+            { url -> Voe.resolve(url) },
+        Regex("byse|byseraguci", RegexOption.IGNORE_CASE) to { url -> Byse.resolve(url) },
+        Regex("lplaygo|lulustream|luplaylu", RegexOption.IGNORE_CASE) to { url -> Lulustream.resolve(url) },
+        Regex("zilla-networks", RegexOption.IGNORE_CASE) to { url -> Zilla.resolve(url) }
     )
 
     private val webviewHosts = setOf(
-        "voe.sx",
         "playmogo.com",
         "anonstream.co",
         "firestream.to",
         "frstream.life",
-        "bysewihe.com",
-        "byseraguci.com",
-        "loritrainingstate.com",
-        "lplaygo.com",
         "filelions.top",
         "streamwish.top"
     )
